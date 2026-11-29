@@ -11,6 +11,22 @@ import {
   Clock
 } from 'lucide-react'
 
+// Convert the saved thumbnail path into a full image URL
+const getThumbnailUrl = (thumbnail) => {
+  if (!thumbnail) return ''
+
+  if (
+    thumbnail.startsWith('http://') ||
+    thumbnail.startsWith('https://')
+  ) {
+    return thumbnail
+  }
+
+  const backendUrl = 'http://localhost:3000'
+
+  return `${backendUrl}/${thumbnail.replace(/^\/+/, '')}`
+}
+
 function InstructorCourses() {
   const navigate = useNavigate()
 
@@ -40,11 +56,11 @@ function InstructorCourses() {
     fetchCourses()
   }, [])
 
-  const formatStatus = (status) =>
+  const formatStatus = (status = '') =>
     status.charAt(0).toUpperCase() + status.slice(1)
 
   const filteredCourses = courses.filter(course => {
-    const matchesSearch = course.title
+    const matchesSearch = (course.title || '')
       .toLowerCase()
       .includes(search.toLowerCase())
 
@@ -58,7 +74,9 @@ function InstructorCourses() {
     <div className="instructor-courses-page">
       <div className="instructor-courses-heading">
         <div>
-          <span className="instructor-eyebrow">COURSE MANAGEMENT</span>
+          <span className="instructor-eyebrow">
+            COURSE MANAGEMENT
+          </span>
           <h1>My Courses</h1>
           <p>Create, manage and track all your learning programs.</p>
         </div>
@@ -148,7 +166,26 @@ function InstructorCourses() {
             filteredCourses.map(course => (
               <div className="instructor-course-card" key={course._id}>
                 <div className="instructor-course-image">
-                  <BookOpen size={40} />
+                  {course.thumbnail ? (
+                    <img
+                      src={getThumbnailUrl(course.thumbnail)}
+                      alt={course.title || 'Course thumbnail'}
+                      className="instructor-course-thumbnail"
+                      onError={(e) => {
+                        e.currentTarget.style.display = 'none'
+                        e.currentTarget.nextElementSibling.style.display = 'flex'
+                      }}
+                    />
+                  ) : null}
+
+                  <div
+                    className="instructor-course-image-placeholder"
+                    style={{
+                      display: course.thumbnail ? 'none' : 'flex'
+                    }}
+                  >
+                    <BookOpen size={40} />
+                  </div>
 
                   <span
                     className={`instructor-course-status ${course.status}`}

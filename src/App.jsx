@@ -24,6 +24,9 @@ import MyProgress from './pages/student/MyProgress'
 import LearningRecovery from './pages/student/LearningRecovery'
 import StudentProfile from './pages/student/StudentProfile'
 import InstructorApplication from './pages/student/InstructorApplication'
+import CourseLessons from './pages/student/CourseLessons'
+import TakeQuiz from './pages/student/TakeQuiz'
+import QuizHistory from './pages/student/QuizHistory'
 // instructor
 import InstructorLayout from './layouts/InstructorLayout'
 import InstructorDashboard from './pages/instructor/InstructorDashboard'
@@ -35,6 +38,7 @@ import CreateQuiz from './pages/instructor/CreateQuiz'
 // admin
 import InstructorApplications from "./pages/admin/InstructorApplications";
 import AdminDashboard from './pages/admin/AdminDashboard'
+import AdminCourses from './pages/admin/AdminCourses'
 
 function App() {
   return (
@@ -65,6 +69,15 @@ function App() {
                   path="instructor-application"
                   element={<InstructorApplication />}
                 />
+                <Route
+  path="/student/courses/:courseId"
+  element={<CourseLessons />}
+/>
+<Route
+  path="/student/courses/:courseId/quizzes/:quizId"
+  element={<TakeQuiz />}
+/>
+<Route path="quiz-history" element={<QuizHistory />} />
               </Route>
             </Route>
 
@@ -91,6 +104,7 @@ function App() {
                 path="/admin/instructor-applications"
                 element={<InstructorApplications />}
               />
+              <Route path="/admin/courses" element={<AdminCourses />} />
             </Route>
 
         </Routes>

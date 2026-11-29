@@ -1,16 +1,34 @@
-
+import { useEffect } from 'react'
+import { Link, useLocation } from 'react-router-dom'
 import './Navbar.css'
-import { Link } from 'react-router-dom'
-
 
 function Navbar() {
+  const location = useLocation()
+
+  useEffect(() => {
+    if (!location.hash) return
+
+    const id = location.hash.slice(1)
+
+    const frame = requestAnimationFrame(() => {
+      document.getElementById(id)?.scrollIntoView({
+        behavior: 'smooth',
+        block: 'start'
+      })
+    })
+
+    return () => cancelAnimationFrame(frame)
+  }, [location.pathname, location.hash])
+
   return (
     <nav className="navbar">
       <Link to="/" className="navbar-brand">
         <span className="navbar-logo">
           <span className="navbar-logo-inner">S</span>
         </span>
-        <span className="navbar-brand-name">SkillWeave</span>
+        <span className="navbar-brand-name">
+          SkillWeave
+        </span>
       </Link>
 
       <div className="navbar-links">

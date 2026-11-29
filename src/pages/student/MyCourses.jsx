@@ -1,85 +1,128 @@
-
-import { BookOpen, Search, SlidersHorizontal, Play, Clock3, CheckCircle2 } from 'lucide-react'
-import { useState } from 'react'
+import {
+  BookOpen,
+  Search,
+  Clock3,
+  Image as ImageIcon
+} from 'lucide-react'
+import { useNavigate } from 'react-router-dom'
+import { useEffect, useState } from 'react'
+import axiosInstance from '../../api/axiosInstance'
 
 function MyCourses() {
+  const [courses, setCourses] = useState([])
   const [activeFilter, setActiveFilter] = useState('All Courses')
-
-  const filters = ['All Courses', 'In Progress', 'Completed']
-
-  const courses = [
-    {
-      title: 'Complete React Development',
-      category: 'Frontend Development',
-      instructor: 'Sarah Johnson',
-      progress: 75,
-      lessons: '18 / 24 lessons',
-      duration: '12 hours',
-      image: 'https://images.unsplash.com/photo-1633356122544-f134324a6cee?w=600',
-      status: 'In Progress'
-    },
-    {
-      title: 'JavaScript Masterclass',
-      category: 'Programming',
-      instructor: 'David Miller',
-      progress: 45,
-      lessons: '12 / 27 lessons',
-      duration: '16 hours',
-      image: 'https://images.unsplash.com/photo-1516321318423-f06f85e504b3?w=600',
-      status: 'In Progress'
-    },
-    {
-      title: 'UI/UX Design Fundamentals',
-      category: 'Design',
-      instructor: 'Emily Carter',
-      progress: 100,
-      lessons: '20 / 20 lessons',
-      duration: '10 hours',
-      image: 'https://images.unsplash.com/photo-1586717791821-3f44a563fa4c?w=600',
-      status: 'Completed'
-    },
-    {
-      title: 'Node.js Backend Development',
-      category: 'Backend Development',
-      instructor: 'Michael Smith',
-      progress: 25,
-      lessons: '5 / 20 lessons',
-      duration: '14 hours',
-      image: 'https://images.unsplash.com/photo-1555066931-4365d14bab8c?w=600',
-      status: 'In Progress'
-    }
+  const [search, setSearch] = useState('')
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState('')
+const navigate = useNavigate()
+  const filters = [
+    'All Courses',
+    'Published',
   ]
 
-  const filteredCourses = courses.filter(course => {
-    if (activeFilter === 'All Courses') return true
-    return course.status === activeFilter
+  useEffect(() => {
+    const fetchCourses = async () => {
+      try {
+        const response = await axiosInstance.get(
+  '/student/my-enrollments'
+)
+
+const enrollments = response.data.enrollments || []
+
+setCourses(
+  enrollments
+    .map(enrollment => enrollment.course)
+    .filter(Boolean)
+)
+      } catch (err) {
+        console.error('Course fetch error:', err)
+
+        setError(
+          err.response?.data?.message ||
+          'Unable to load courses'
+        )
+      } finally {
+        setLoading(false)
+      }
+    }
+
+    fetchCourses()
+  }, [])
+
+  const getThumbnailUrl = (thumbnail) => {
+    if (!thumbnail || typeof thumbnail !== 'string') {
+      return ''
+    }
+
+    if (
+      thumbnail.startsWith('http://') ||
+      thumbnail.startsWith('https://')
+    ) {
+      return thumbnail
+    }
+
+    return `http://localhost:3000/${thumbnail.replace(/^\/+/, '')}`
+  }
+
+  const filteredCourses = courses.filter((course) => {
+    const status = String(course.status || '').toLowerCase()
+
+    const matchesStatus =
+      activeFilter === 'All Courses' ||
+      status === activeFilter.toLowerCase()
+
+    const searchText = search.trim().toLowerCase()
+
+    const matchesSearch =
+      String(course.title || '').toLowerCase().includes(searchText) ||
+      String(course.category || '').toLowerCase().includes(searchText)
+
+    return matchesStatus && matchesSearch
   })
+
+  if (loading) {
+    return <p>Loading courses...</p>
+  }
+
+  if (error) {
+    return <p className="course-error">{error}</p>
+  }
 
   return (
     <div className="my-courses-page">
-
       <div className="my-courses-header">
         <div>
-          <p className="section-eyebrow">YOUR LEARNING LIBRARY</p>
+          <p className="section-eyebrow">
+            YOUR COURSE LIBRARY
+          </p>
+
           <h1>My Courses</h1>
-          <p>Keep learning and move closer to your goals.</p>
+          <p>Continue learning in your enrolled courses.</p>
         </div>
 
         <div className="my-courses-count">
           <BookOpen size={20} />
+
           <div>
-            <strong>04</strong>
-            <span>Enrolled courses</span>
+            <strong>
+              {String(courses.length).padStart(2, '0')}
+            </strong>
+            <span>Created courses</span>
           </div>
         </div>
       </div>
 
       <div className="courses-toolbar">
         <div className="courses-filters">
-          {filters.map(filter => (
+          {filters.map((filter) => (
             <button
               key={filter}
-              className={activeFilter === filter ? 'filter-btn active' : 'filter-btn'}
+              type="button"
+              className={
+                activeFilter === filter
+                  ? 'filter-btn active'
+                  : 'filter-btn'
+              }
               onClick={() => setActiveFilter(filter)}
             >
               {filter}
@@ -89,63 +132,93 @@ function MyCourses() {
 
         <div className="courses-search">
           <Search size={17} />
-          <input type="text" placeholder="Search your courses..." />
-          <SlidersHorizontal size={17} />
+
+          <input
+            type="text"
+            placeholder="Search your courses..."
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+          />
         </div>
       </div>
 
       <div className="my-courses-grid">
-        {filteredCourses.map(course => (
-          <article className="my-course-card" key={course.title}>
+        {filteredCourses.map((course) => {
+          const thumbnailUrl = getThumbnailUrl(course.thumbnail)
 
-            <div className="my-course-image">
-              <img src={course.image} alt={course.title} />
-              <span className={`my-course-status ${course.status === 'Completed' ? 'completed' : ''}`}>
-                {course.status}
-              </span>
-            </div>
-
-            <div className="my-course-content">
-              <span className="my-course-category">{course.category}</span>
-
-              <h3>{course.title}</h3>
-              <p className="my-course-instructor">By {course.instructor}</p>
-
-              <div className="my-course-meta">
-                <span><BookOpen size={14} /> {course.lessons}</span>
-                <span><Clock3 size={14} /> {course.duration}</span>
-              </div>
-
-              <div className="my-course-progress-label">
-                <span>Progress</span>
-                <strong>{course.progress}%</strong>
-              </div>
-
-              <div className="my-course-progress">
-                <div style={{ width: `${course.progress}%` }} />
-              </div>
-
-              <button className={`my-course-action ${course.status === 'Completed' ? 'review' : ''}`}>
-                {course.status === 'Completed' ? (
-                  <><CheckCircle2 size={15} /> Review Course</>
+          return (
+            <article
+              className="my-course-card"
+              key={course._id}
+            >
+              <div className="my-course-image">
+                {thumbnailUrl ? (
+                  <img
+                    src={thumbnailUrl}
+                    alt={course.title || 'Course thumbnail'}
+                    className="my-course-thumbnail"
+                  />
                 ) : (
-                  <><Play size={15} fill="currentColor" /> Continue Learning</>
+                  <ImageIcon size={40} />
                 )}
-              </button>
-            </div>
 
-          </article>
-        ))}
+                <span
+                  className={`my-course-status ${
+                    course.status === 'published'
+                      ? 'completed'
+                      : ''
+                  }`}
+                >
+                  {course.status || 'Draft'}
+                </span>
+              </div>
+
+              <div className="my-course-content">
+                <span className="my-course-category">
+                  {course.category || 'Uncategorized'}
+                </span>
+
+                <h3>{course.title}</h3>
+
+                <p className="my-course-instructor">
+                  {course.subtitle || 'No subtitle'}
+                </p>
+
+                <div className="my-course-meta">
+                  <span>
+                    <BookOpen size={14} />
+                    {course.level || 'Not specified'}
+                  </span>
+
+                  <span>
+                    <Clock3 size={14} />
+                    {course.status || 'Draft'}
+                  </span>
+                </div>
+
+                <button
+  type="button"
+  className="my-course-action"
+  onClick={() =>
+    navigate(`/student/courses/${course._id}`)
+  }
+>
+  <BookOpen size={15} />
+  Open Course
+</button>
+              </div>
+            </article>
+          )
+        })}
       </div>
 
       {filteredCourses.length === 0 && (
         <div className="empty-courses">
           <BookOpen size={35} />
           <h3>No courses found</h3>
-          <p>There are no courses in this category yet.</p>
+          <p>No courses match your current search or filter.</p>
         </div>
       )}
-
     </div>
   )
 }

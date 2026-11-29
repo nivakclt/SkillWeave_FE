@@ -1,5 +1,5 @@
 import axiosInstance from '../../api/axiosInstance'
-import { useState, useRef } from 'react'
+import { useState, useRef, useEffect } from 'react'
 import {
   ArrowLeft,
   ImagePlus,
@@ -11,25 +11,43 @@ import {
 } from 'lucide-react'
 import { useNavigate } from 'react-router-dom'
 
-function CreateCourse() {
-  const thumbnailInputRef = useRef(null)
-  const navigate = useNavigate()
-  const [message, setMessage] = useState('')
-const [error, setError] = useState('')
-const [loading, setLoading] = useState(false)
+const initialFormData = {
+  title: '',
+  subtitle: '',
+  description: '',
+  category: '',
+  level: 'Beginner',
+  objectives: [''],
+  requirements: ['']
+}
 
-  const [formData, setFormData] = useState({
-    title: '',
-    subtitle: '',
-    description: '',
-    category: '',
-    level: 'Beginner',
-    objectives: [''],
-    requirements: ['']
-  })
+const createEmptyLesson = () => ({
+  title: '',
+  content: '',
+  videoUrl: ''
+})
+
+function CreateCourse() {
+  const navigate = useNavigate()
+  const thumbnailInputRef = useRef(null)
+
+  const [message, setMessage] = useState('')
+  const [error, setError] = useState('')
+  const [loading, setLoading] = useState(false)
+
+  const [formData, setFormData] = useState(initialFormData)
+  const [lessons, setLessons] = useState([createEmptyLesson()])
 
   const [thumbnail, setThumbnail] = useState(null)
   const [thumbnailPreview, setThumbnailPreview] = useState('')
+
+  useEffect(() => {
+    return () => {
+      if (thumbnailPreview) {
+        URL.revokeObjectURL(thumbnailPreview)
+      }
+    }
+  }, [thumbnailPreview])
 
   const handleChange = (e) => {
     const { name, value } = e.target
@@ -41,12 +59,11 @@ const [loading, setLoading] = useState(false)
   }
 
   const handleListChange = (type, index, value) => {
-    const updatedList = [...formData[type]]
-    updatedList[index] = value
-
     setFormData(prev => ({
       ...prev,
-      [type]: updatedList
+      [type]: prev[type].map((item, i) =>
+        i === index ? value : item
+      )
     }))
   }
 
@@ -64,103 +81,180 @@ const [loading, setLoading] = useState(false)
     }))
   }
 
-  const handleThumbnail = (e) => {
-  const file = e.target.files?.[0]
+  // Lesson management
+  const handleLessonChange = (index, field, value) => {
+    setLessons(prev =>
+      prev.map((lesson, i) =>
+        i === index
+          ? { ...lesson, [field]: value }
+          : lesson
+      )
+    )
+  }
 
-  if (file) {
-    if (thumbnailPreview) {
-      URL.revokeObjectURL(thumbnailPreview)
+  const addLesson = () => {
+    setLessons(prev => [...prev, createEmptyLesson()])
+  }
+
+  const removeLesson = (index) => {
+    setLessons(prev =>
+      prev.length === 1
+        ? [createEmptyLesson()]
+        : prev.filter((_, i) => i !== index)
+    )
+  }
+
+  // Thumbnail selection
+  const handleThumbnail = (e) => {
+    const file = e.target.files?.[0]
+
+    if (!file) return
+
+    const allowedTypes = [
+      'image/jpeg',
+      'image/png',
+      'image/webp'
+    ]
+
+    if (!allowedTypes.includes(file.type)) {
+      setError('Please select a JPEG, PNG or WEBP image.')
+      e.target.value = ''
+      return
     }
 
+    if (file.size > 5 * 1024 * 1024) {
+      setError('Thumbnail must be 5 MB or smaller.')
+      e.target.value = ''
+      return
+    }
+
+    setError('')
     setThumbnail(file)
     setThumbnailPreview(URL.createObjectURL(file))
   }
-}
-if (
-  !formData.title.trim() ||
-  !formData.description.trim() ||
-  !formData.category
-) {
-  setError('Title, description and category are required')
-  setMessage('')
-  return
-}
-const handleSubmit = async (e, status = 'pending') => {
-  e.preventDefault()
 
-  if (loading) return
+  const removeThumbnail = () => {
+    setThumbnail(null)
+    setThumbnailPreview('')
 
-  setMessage('')
-  setError('')
-  setLoading(true)
+    if (thumbnailInputRef.current) {
+      thumbnailInputRef.current.value = ''
+    }
+  }
 
-  try {
-    const response = await axiosInstance.post(
-      '/instructor/create-course',
-      {
-        ...formData,
-        objectives: formData.objectives
-          .map(item => item.trim())
-          .filter(Boolean),
-        requirements: formData.requirements
-          .map(item => item.trim())
-          .filter(Boolean),
-        status
-      }
-    )
+  // Create course
+  const handleSubmit = async (e) => {
+    e.preventDefault()
 
-    // Show success message
-    setMessage(
-      status === 'draft'
-        ? 'Course saved as draft successfully!'
-        : 'Course created and submitted for approval successfully!'
-    )
+    if (loading) return
 
-    // Clear all form fields
-    setFormData({
-      title: '',
-      subtitle: '',
-      description: '',
-      category: '',
-      level: 'Beginner',
-      objectives: [''],
-      requirements: ['']
-    })
+    setMessage('')
+    setError('')
 
-    // Clear thumbnail preview
-    if (thumbnailPreview) {
-      URL.revokeObjectURL(thumbnailPreview)
+    const status = e.nativeEvent.submitter?.value || 'pending'
+
+    if (
+      !formData.title.trim() ||
+      !formData.description.trim() ||
+      !formData.category
+    ) {
+      setError('Title, description and category are required.')
+      return
     }
 
-    setThumbnail(null)
-setThumbnailPreview('')
-
-if (thumbnailInputRef.current) {
-  thumbnailInputRef.current.value = ''
-}
-
-    // Scroll to the success message
-    window.scrollTo({
-      top: 0,
-      behavior: 'smooth'
-    })
-
-  } catch (err) {
-    const data = err.response?.data
-
-    setError(
-      typeof data === 'string'
-        ? data
-        : data?.message || 'Failed to create course'
+    const hasInvalidLesson = lessons.some(lesson =>
+      !lesson.title.trim() &&
+      (lesson.content.trim() || lesson.videoUrl.trim())
     )
-  } finally {
-    setLoading(false)
+
+    if (hasInvalidLesson) {
+      setError('Enter a title for every lesson containing content or a video.')
+      return
+    }
+
+    const formattedLessons = lessons
+      .filter(lesson => lesson.title.trim())
+      .map((lesson, index) => ({
+        title: lesson.title.trim(),
+        content: lesson.content.trim(),
+        videoUrl: lesson.videoUrl.trim(),
+        order: index + 1
+      }))
+
+    setLoading(true)
+
+    try {
+      const data = new FormData()
+
+      data.append('title', formData.title.trim())
+      data.append('subtitle', formData.subtitle.trim())
+      data.append('description', formData.description.trim())
+      data.append('category', formData.category)
+      data.append('level', formData.level)
+
+      data.append(
+        'objectives',
+        JSON.stringify(
+          formData.objectives
+            .map(item => item.trim())
+            .filter(Boolean)
+        )
+      )
+
+      data.append(
+        'requirements',
+        JSON.stringify(
+          formData.requirements
+            .map(item => item.trim())
+            .filter(Boolean)
+        )
+      )
+
+      data.append('lessons', JSON.stringify(formattedLessons))
+      data.append('status', status)
+
+      if (thumbnail) {
+        data.append('thumbnail', thumbnail)
+      }
+
+      await axiosInstance.post('/instructor/create-course', data)
+
+      setMessage(
+        status === 'draft'
+          ? 'Course saved as draft successfully!'
+          : 'Course submitted for approval successfully!'
+      )
+
+      setFormData(initialFormData)
+      setLessons([createEmptyLesson()])
+      removeThumbnail()
+
+      window.scrollTo({
+        top: 0,
+        behavior: 'smooth'
+      })
+    } catch (err) {
+      const responseData = err.response?.data
+
+      setError(
+        typeof responseData === 'string'
+          ? responseData
+          : responseData?.message || 'Failed to create course'
+      )
+
+      window.scrollTo({
+        top: 0,
+        behavior: 'smooth'
+      })
+    } finally {
+      setLoading(false)
+    }
   }
-}
+
   return (
     <div className="instructor-create-page">
-
       <button
+        type="button"
         className="instructor-back-btn"
         onClick={() => navigate('/instructor/courses')}
       >
@@ -170,31 +264,37 @@ if (thumbnailInputRef.current) {
 
       <div className="instructor-create-heading">
         <div>
-          <span className="instructor-eyebrow">COURSE MANAGEMENT</span>
+          <span className="instructor-eyebrow">
+            COURSE MANAGEMENT
+          </span>
           <h1>Create New Course</h1>
-          <p>Share your knowledge by creating a new learning experience.</p>
+          <p>
+            Share your knowledge by creating a new learning experience.
+          </p>
         </div>
 
         <div className="instructor-create-heading-icon">
           <BookOpen size={28} />
         </div>
       </div>
-{message && (
-  <div className="course-success-alert" role="status">
-    {message}
-  </div>
-)}
 
-{error && (
-  <div className="course-error-alert" role="alert">
-    {error}
-  </div>
-)}
-<form onSubmit={(e) => handleSubmit(e, 'pending')}>
+      {message && (
+        <div className="course-success-alert" role="status">
+          {message}
+        </div>
+      )}
+
+      {error && (
+        <div className="course-error-alert" role="alert">
+          {error}
+        </div>
+      )}
+
+      <form onSubmit={handleSubmit}>
         <div className="instructor-create-grid">
-
           <div className="instructor-create-main">
 
+            {/* Basic Information */}
             <section className="instructor-create-card">
               <div className="instructor-section-heading">
                 <div>
@@ -238,130 +338,213 @@ if (thumbnailInputRef.current) {
               </div>
             </section>
 
+            {/* Objectives and Requirements */}
+            {['objectives', 'requirements'].map((type, sectionIndex) => (
+              <section className="instructor-create-card" key={type}>
+                <div className="instructor-section-heading">
+                  <div>
+                    <h2>
+                      {type === 'objectives'
+                        ? 'Learning Objectives'
+                        : 'Requirements'}
+                    </h2>
+                    <p>
+                      {type === 'objectives'
+                        ? 'What will students be able to do after this course?'
+                        : 'What should students know before starting?'}
+                    </p>
+                  </div>
+                  <span>{sectionIndex === 0 ? '02' : '03'}</span>
+                </div>
+
+                {formData[type].map((item, index) => (
+                  <div className="instructor-dynamic-row" key={index}>
+                    <input
+                      value={item}
+                      onChange={e =>
+                        handleListChange(type, index, e.target.value)
+                      }
+                      placeholder={
+                        type === 'objectives'
+                          ? `Learning objective ${index + 1}`
+                          : `Requirement ${index + 1}`
+                      }
+                    />
+
+                    {formData[type].length > 1 && (
+                      <button
+                        type="button"
+                        className="instructor-remove-btn"
+                        onClick={() => removeListItem(type, index)}
+                        aria-label="Remove item"
+                      >
+                        <X size={17} />
+                      </button>
+                    )}
+                  </div>
+                ))}
+
+                <button
+                  type="button"
+                  className="instructor-add-item-btn"
+                  onClick={() => addListItem(type)}
+                >
+                  <Plus size={16} />
+                  {type === 'objectives'
+                    ? 'Add Objective'
+                    : 'Add Requirement'}
+                </button>
+              </section>
+            ))}
+
+            {/* Lessons */}
             <section className="instructor-create-card">
               <div className="instructor-section-heading">
                 <div>
-                  <h2>Learning Objectives</h2>
-                  <p>What will students be able to do after this course?</p>
+                  <h2>Course Lessons</h2>
+                  <p>
+                    Organize your course into individual learning lessons.
+                  </p>
                 </div>
-                <span>02</span>
+                <span>04</span>
               </div>
 
-              {formData.objectives.map((item, index) => (
-                <div className="instructor-dynamic-row" key={index}>
-                  <input
-                    value={item}
-                    onChange={e =>
-                      handleListChange('objectives', index, e.target.value)
-                    }
-                    placeholder={`Learning objective ${index + 1}`}
-                  />
+              {lessons.map((lesson, index) => (
+                <div
+                  className="instructor-lesson-card"
+                  key={index}
+                >
+                  <div className="instructor-section-heading">
+                    <h3>Lesson {index + 1}</h3>
 
-                  {formData.objectives.length > 1 && (
                     <button
                       type="button"
                       className="instructor-remove-btn"
-                      onClick={() => removeListItem('objectives', index)}
+                      onClick={() => removeLesson(index)}
+                      aria-label={`Remove lesson ${index + 1}`}
                     >
                       <X size={17} />
                     </button>
-                  )}
+                  </div>
+
+                  <div className="instructor-form-group">
+                    <label>Lesson Title</label>
+                    <input
+                      value={lesson.title}
+                      onChange={e =>
+                        handleLessonChange(index, 'title', e.target.value)
+                      }
+                      placeholder="e.g. Introduction to React"
+                    />
+                  </div>
+
+                  <div className="instructor-form-group">
+                    <label>Lesson Content</label>
+                    <textarea
+                      value={lesson.content}
+                      onChange={e =>
+                        handleLessonChange(index, 'content', e.target.value)
+                      }
+                      placeholder="Write the lesson notes or explanation..."
+                      rows={4}
+                    />
+                  </div>
+
+                  <div className="instructor-form-group">
+                    <label>Video URL</label>
+                    <input
+                      type="url"
+                      value={lesson.videoUrl}
+                      onChange={e =>
+                        handleLessonChange(index, 'videoUrl', e.target.value)
+                      }
+                      placeholder="https://example.com/video"
+                    />
+                  </div>
                 </div>
               ))}
 
               <button
                 type="button"
                 className="instructor-add-item-btn"
-                onClick={() => addListItem('objectives')}
+                onClick={addLesson}
               >
                 <Plus size={16} />
-                Add Objective
+                Add Lesson
               </button>
             </section>
-
-            <section className="instructor-create-card">
-              <div className="instructor-section-heading">
-                <div>
-                  <h2>Requirements</h2>
-                  <p>What should students know before starting?</p>
-                </div>
-                <span>03</span>
-              </div>
-
-              {formData.requirements.map((item, index) => (
-                <div className="instructor-dynamic-row" key={index}>
-                  <input
-                    value={item}
-                    onChange={e =>
-                      handleListChange('requirements', index, e.target.value)
-                    }
-                    placeholder={`Requirement ${index + 1}`}
-                  />
-
-                  {formData.requirements.length > 1 && (
-                    <button
-                      type="button"
-                      className="instructor-remove-btn"
-                      onClick={() => removeListItem('requirements', index)}
-                    >
-                      <X size={17} />
-                    </button>
-                  )}
-                </div>
-              ))}
-
-              <button
-                type="button"
-                className="instructor-add-item-btn"
-                onClick={() => addListItem('requirements')}
-              >
-                <Plus size={16} />
-                Add Requirement
-              </button>
-            </section>
-
           </div>
 
           <div className="instructor-create-sidebar">
-
+            {/* Thumbnail */}
             <section className="instructor-create-card">
               <div className="instructor-section-heading">
                 <div>
                   <h2>Course Thumbnail</h2>
                   <p>Upload a cover image.</p>
                 </div>
-                <span>04</span>
+                <span>05</span>
               </div>
 
-              <label className="instructor-thumbnail-upload">
+              <div className="instructor-thumbnail-upload">
+                <input
+                  ref={thumbnailInputRef}
+                  type="file"
+                  accept="image/png,image/jpeg,image/webp"
+                  onChange={handleThumbnail}
+                  hidden
+                />
+
                 {thumbnailPreview ? (
-                  <img src={thumbnailPreview} alt="Course thumbnail preview" />
+                  <>
+                    <img
+                      src={thumbnailPreview}
+                      alt="Course thumbnail preview"
+                      className="course-thumbnail-preview"
+                    />
+
+                    <div className="thumbnail-actions">
+                      <button
+                        type="button"
+                        onClick={() => thumbnailInputRef.current?.click()}
+                      >
+                        Change Image
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={removeThumbnail}
+                      >
+                        Remove Image
+                      </button>
+                    </div>
+                  </>
                 ) : (
                   <>
                     <ImagePlus size={30} />
                     <strong>Upload Thumbnail</strong>
-                    <span>PNG, JPG or WEBP</span>
-                    <small>Recommended: 1280 × 720 px</small>
+                    <span>PNG, JPG or WEBP · Max 5 MB</span>
+
+                    <button
+                      type="button"
+                      className="instructor-add-item-btn"
+                      onClick={() => thumbnailInputRef.current?.click()}
+                    >
+                      Choose Image
+                    </button>
                   </>
                 )}
-
-                <input
-  ref={thumbnailInputRef}
-  type="file"
-  accept="image/png,image/jpeg,image/webp"
-  onChange={handleThumbnail}
-  hidden
-/>
-              </label>
+              </div>
             </section>
 
+            {/* Settings */}
             <section className="instructor-create-card">
               <div className="instructor-section-heading">
                 <div>
                   <h2>Course Settings</h2>
                   <p>Configure your course details.</p>
                 </div>
-                <span>05</span>
+                <span>06</span>
               </div>
 
               <div className="instructor-form-group">
@@ -389,39 +572,39 @@ if (thumbnailInputRef.current) {
                   value={formData.level}
                   onChange={handleChange}
                 >
-                  <option>Beginner</option>
-                  <option>Intermediate</option>
-                  <option>Advanced</option>
-                  <option>All Levels</option>
+                  <option value="Beginner">Beginner</option>
+                  <option value="Intermediate">Intermediate</option>
+                  <option value="Advanced">Advanced</option>
+                  <option value="All Levels">All Levels</option>
                 </select>
               </div>
             </section>
-
           </div>
-
         </div>
 
         <div className="instructor-create-actions">
-         <button
-  type="button"
-  className="instructor-save-draft-btn"
-  onClick={(e) => handleSubmit(e, 'draft')}
-  disabled={loading}
->
-  <Save size={17} />
-  Save as Draft
-</button>
+          <button
+            type="submit"
+            name="status"
+            value="draft"
+            className="instructor-save-draft-btn"
+            disabled={loading}
+          >
+            <Save size={17} />
+            Save as Draft
+          </button>
 
-<button
-  type="submit"
-  className="instructor-publish-btn"
-  disabled={loading}
->
-  <Send size={16} />
-  {loading ? 'Submitting...' : 'Submit for Approval'}
-</button>
+          <button
+            type="submit"
+            name="status"
+            value="pending"
+            className="instructor-publish-btn"
+            disabled={loading}
+          >
+            <Send size={16} />
+            {loading ? 'Submitting...' : 'Submit for Approval'}
+          </button>
         </div>
-
       </form>
     </div>
   )

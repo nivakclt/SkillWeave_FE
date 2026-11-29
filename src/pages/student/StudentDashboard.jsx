@@ -1,254 +1,276 @@
 
+import { useEffect, useState } from 'react'
+import { useNavigate } from 'react-router-dom'
+import { useAuth } from '../../context/AuthContext'
+import axiosInstance from '../../api/axiosInstance'
+
 import {
   BookOpen,
-  Clock3,
-  Trophy,
-  Flame,
-  ArrowUpRight,
-  Play,
-  MoreHorizontal,
   CheckCircle2,
   Target,
-  CalendarDays
+  GraduationCap,
+  ArrowUpRight,
+  Play,
+  Trophy,
+  CalendarDays,
+  Clock3,
+  Flame
 } from 'lucide-react'
 
-
 function StudentDashboard() {
+  const { user } = useAuth()
+  const navigate = useNavigate()
+
+  const [enrollments, setEnrollments] = useState([])
+  const [activity, setActivity] = useState({
+    learningHours: 0,
+    currentStreak: 0
+  })
+
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState('')
+
+  useEffect(() => {
+    let active = true
+
+    const fetchDashboard = async () => {
+      try {
+        setLoading(true)
+        setError('')
+
+        const [enrollmentRes, activityRes] = await Promise.all([
+          axiosInstance.get('/student/my-enrollments'),
+          axiosInstance.get('/student/activity/summary')
+        ])
+
+        if (!active) return
+
+        setEnrollments(enrollmentRes.data.enrollments || [])
+
+        setActivity({
+          learningHours: Number(
+            activityRes.data.learningHours || 0
+          ),
+          currentStreak: Number(
+            activityRes.data.currentStreak || 0
+          )
+        })
+      } catch (err) {
+        if (!active) return
+
+        setError(
+          err.response?.data?.message ||
+          'Unable to load dashboard data.'
+        )
+      } finally {
+        if (active) setLoading(false)
+      }
+    }
+
+    fetchDashboard()
+
+    return () => {
+      active = false
+    }
+  }, [])
+
+  const totalCourses = enrollments.length
+
+  const totalLessons = enrollments.reduce(
+    (total, enrollment) =>
+      total + (enrollment.course?.lessons?.length || 0),
+    0
+  )
+
+  const completedLessons = enrollments.reduce(
+    (total, enrollment) =>
+      total + (enrollment.completedLessons?.length || 0),
+    0
+  )
+
+  const overallProgress = totalLessons
+    ? Math.min(
+        100,
+        Math.round((completedLessons / totalLessons) * 100)
+      )
+    : 0
+
   const stats = [
     {
       title: 'Enrolled Courses',
-      value: '08',
-      change: '+2 this month',
+      value: String(totalCourses).padStart(2, '0'),
+      change: 'Your courses',
       icon: BookOpen,
       color: 'purple'
     },
     {
       title: 'Learning Hours',
-      value: '24.5h',
-      change: '+12% this week',
+      value: `${activity.learningHours}h`,
+      change: 'Total learning time',
       icon: Clock3,
       color: 'blue'
     },
     {
       title: 'Completed Lessons',
-      value: '36',
-      change: 'Keep going!',
+      value: String(completedLessons).padStart(2, '0'),
+      change: `Out of ${totalLessons} lessons`,
       icon: CheckCircle2,
       color: 'green'
     },
     {
       title: 'Current Streak',
-      value: '07 Days',
-      change: 'Personal best: 12',
+      value: `${activity.currentStreak} days`,
+      change: 'Learning streak',
       icon: Flame,
       color: 'orange'
     }
   ]
 
-  const courses = [
-    {
-      title: 'Complete React Development',
-      category: 'FRONTEND DEVELOPMENT',
-      instructor: 'Sarah Johnson',
-      progress: 75,
-      lessons: '18 / 24 lessons',
-      image: 'https://images.unsplash.com/photo-1633356122544-f134324a6cee?w=600'
-    },
-    {
-      title: 'JavaScript Masterclass',
-      category: 'PROGRAMMING',
-      instructor: 'David Miller',
-      progress: 45,
-      lessons: '12 / 27 lessons',
-      image: 'https://images.unsplash.com/photo-1516321318423-f06f85e504b3?w=600'
-    }
-  ]
+  if (loading) {
+    return <div className="dashboard-loading">Loading dashboard...</div>
+  }
+
+  if (error) {
+    return <div className="dashboard-error">{error}</div>
+  }
 
   return (
     <div className="student-dashboard">
-
-      {/* Welcome */}
       <section className="dashboard-welcome">
         <div>
-          <p className="welcome-date">
-            <CalendarDays size={14} /> MONDAY, NOVEMBER 25, 2026
-          </p>
-
-          <h1>Welcome back, Niva!</h1>
-
-          <p className="welcome-description">
-            Keep building your skills. You're making great progress.
-          </p>
+          <p className="dashboard-eyebrow">Student Dashboard</p>
+          <h1>Welcome back, {user?.name || 'Student'}</h1>
+          <p>Continue your learning journey with SkillWeave.</p>
         </div>
 
-        <div className="welcome-decoration">
-          <div className="welcome-decoration-icon">
-            <Trophy size={43} />
-          </div>
-          <span>Keep growing!</span>
-        </div>
+        <button
+          onClick={() => navigate('/student/browse')}
+          className="dashboard-primary-btn"
+        >
+          Explore Courses <ArrowUpRight size={18} />
+        </button>
       </section>
 
-      {/* Statistics */}
       <section className="dashboard-stats">
         {stats.map((stat) => {
           const Icon = stat.icon
 
           return (
-            <article className="stat-card" key={stat.title}>
+            <div className="stat-card" key={stat.title}>
               <div className={`stat-icon ${stat.color}`}>
-                <Icon size={21} />
+                <Icon size={23} />
               </div>
-
-              <p>{stat.title}</p>
-              <h2>{stat.value}</h2>
-              <span>{stat.change}</span>
-            </article>
+              <div>
+                <p>{stat.title}</p>
+                <h2>{stat.value}</h2>
+                <span>{stat.change}</span>
+              </div>
+            </div>
           )
         })}
       </section>
 
-      {/* Courses */}
       <section className="dashboard-section">
         <div className="section-heading">
-          <div>
-            <p className="section-eyebrow">YOUR LEARNING JOURNEY</p>
-            <h2>Continue Learning</h2>
-          </div>
-
-          <a href="/student/courses" className="view-all">
-            View all courses <ArrowUpRight size={16} />
-          </a>
+          <h2>Continue Learning</h2>
+          <button onClick={() => navigate('/student/courses')}>
+            View All <ArrowUpRight size={16} />
+          </button>
         </div>
 
-        <div className="dashboard-course-grid">
-          {courses.map((course) => (
-            <article className="dashboard-course-card" key={course.title}>
-              <div className="course-image">
-                <img src={course.image} alt={course.title} />
+        <div className="continue-learning-grid">
+          {enrollments.length === 0 ? (
+            <p>No enrolled courses yet.</p>
+          ) : (
+            enrollments
+              .filter((enrollment) => enrollment.course)
+              .map((enrollment) => {
+                const course = enrollment.course
+                const lessonCount = course.lessons?.length || 0
+                const done = enrollment.completedLessons?.length || 0
 
-                <span className="course-category">
-                  {course.category}
-                </span>
+                const progress = lessonCount
+                  ? Math.min(100, Math.round((done / lessonCount) * 100))
+                  : 0
 
-                <button className="course-more">
-                  <MoreHorizontal size={20} />
-                </button>
-              </div>
+                const thumbnail = course.thumbnail
+                  ? course.thumbnail.startsWith('http')
+                    ? course.thumbnail
+                    : `http://localhost:3000/${course.thumbnail.replace(/^\/+/, '')}`
+                  : null
 
-              <div className="course-card-content">
-                <p className="course-instructor">
-                  Instructor: {course.instructor}
-                </p>
+                return (
+                  <div className="learning-card" key={enrollment._id}>
+                    {thumbnail && (
+                      <img
+                        src={thumbnail}
+                        alt={course.title}
+                        className="course-thumbnail"
+                      />
+                    )}
 
-                <h3>{course.title}</h3>
+                    <div className="learning-card-body">
+                      <span>{course.category}</span>
+                      <h3>{course.title}</h3>
+                      <p>{done} of {lessonCount} lessons completed</p>
 
-                <div className="course-progress-info">
-                  <span>Course Progress</span>
-                  <strong>{course.progress}%</strong>
-                </div>
+                      <div className="progress-bar">
+                        <div
+                          className="progress-fill"
+                          style={{ width: `${progress}%` }}
+                        />
+                      </div>
 
-                <div className="course-progress-track">
-                  <div
-                    className="course-progress-fill"
-                    style={{ width: `${course.progress}%` }}
-                  />
-                </div>
-
-                <div className="course-card-footer">
-                  <span>{course.lessons}</span>
-
-                  <button className="continue-btn">
-                    <Play size={14} fill="currentColor" />
-                    Continue
-                  </button>
-                </div>
-              </div>
-            </article>
-          ))}
+                      <button
+                        onClick={() =>
+                          navigate(`/student/courses/${course._id}`)
+                        }
+                      >
+                        <Play size={16} /> Continue Learning
+                      </button>
+                    </div>
+                  </div>
+                )
+              })
+          )}
         </div>
       </section>
 
-      {/* Learning Goal */}
-      <section className="dashboard-bottom-grid">
+      <section className="dashboard-section learning-progress">
+        <h2>
+          <Target size={20} /> Learning Progress
+        </h2>
+        <h3>{overallProgress}%</h3>
+        <p>
+          {completedLessons} of {totalLessons} lessons completed
+        </p>
 
-        <article className="learning-goal-card">
-          <div className="section-heading">
-            <div>
-              <p className="section-eyebrow">STAY CONSISTENT</p>
-              <h2>Weekly Learning Goal</h2>
-            </div>
-
-            <Target size={22} />
-          </div>
-
-          <div className="goal-progress">
-            <div className="goal-circle">
-              <div>
-                <strong>75%</strong>
-                <span>Completed</span>
-              </div>
-            </div>
-
-            <div className="goal-details">
-              <h3>6 of 8 hours</h3>
-              <p>You're almost there! Just 2 more hours to reach your weekly target.</p>
-            </div>
-          </div>
-        </article>
-
-        <article className="activity-card">
-          <div className="section-heading">
-            <div>
-              <p className="section-eyebrow">YOUR PROGRESS</p>
-              <h2>Recent Activity</h2>
-            </div>
-
-            <MoreHorizontal size={22} />
-          </div>
-
-          <div className="activity-item">
-            <div className="activity-icon purple">
-              <BookOpen size={18} />
-            </div>
-
-            <div>
-              <h4>React Hooks</h4>
-              <p>Completed a lesson</p>
-            </div>
-
-            <span>2h ago</span>
-          </div>
-
-          <div className="activity-item">
-            <div className="activity-icon green">
-              <CheckCircle2 size={18} />
-            </div>
-
-            <div>
-              <h4>JavaScript Quiz</h4>
-              <p>Scored 85%</p>
-            </div>
-
-            <span>Yesterday</span>
-          </div>
-
-          <div className="activity-item">
-            <div className="activity-icon orange">
-              <Flame size={18} />
-            </div>
-
-            <div>
-              <h4>Learning Streak</h4>
-              <p>7-day streak achieved</p>
-            </div>
-
-            <span>2 days ago</span>
-          </div>
-        </article>
-
+        <div className="progress-bar">
+          <div
+            className="progress-fill"
+            style={{ width: `${overallProgress}%` }}
+          />
+        </div>
       </section>
 
+      <section className="dashboard-section course-activity">
+        <h2>
+          <CalendarDays size={20} /> Learning Activity
+        </h2>
+
+        <p>
+          <Clock3 size={16} /> {activity.learningHours} learning hours
+        </p>
+        <p>
+          <Flame size={16} /> {activity.currentStreak}-day streak
+        </p>
+        <p>
+          <Trophy size={16} /> {completedLessons} completed lessons
+        </p>
+        <p>
+          <GraduationCap size={16} /> {totalCourses} enrolled courses
+        </p>
+      </section>
     </div>
   )
 }

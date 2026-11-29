@@ -12,7 +12,8 @@ import {
   Bell,
   Search,
   Menu,
-  ClipboardCheck
+  ClipboardCheck,
+  History
 } from 'lucide-react'
 import { useNavigate } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
@@ -21,11 +22,12 @@ import { useState } from "react";
 
 function StudentLayout() {
   const [sidebarOpen, setSidebarOpen] = useState(false);
-  const menuItems = [
+const menuItems = [
   { name: 'Dashboard', path: '/student/dashboard', icon: LayoutDashboard },
   { name: 'My Courses', path: '/student/courses', icon: BookOpen },
   { name: 'Explore Courses', path: '/student/browse', icon: Compass },
   { name: 'My Progress', path: '/student/progress', icon: ChartNoAxesCombined },
+  { name: 'Quiz History', path: '/student/quiz-history', icon: History },
   { name: 'Learning Recovery', path: '/student/recovery', icon: Brain },
   { name: 'Become an Instructor', path: '/student/instructor-application', icon: ClipboardCheck },
   { name: 'My Profile', path: '/student/profile', icon: UserRound }

@@ -98,122 +98,233 @@ const Hero = () => {
                 </div>
 
                 {/* Dashboard preview */}
+<div className="hero-dashboard-wrapper">
+  <div className="hero-dashboard">
 
-                <div className="hero-dashboard-wrapper">
+    <div className="dashboard-header">
+      <div className="dashboard-brand">
+        <span className="dashboard-logo">
+          <BookOpen size={16} />
+        </span>
+        SkillWeave
+      </div>
 
-                    <div className="hero-dashboard">
+      <div className="dashboard-search">
+        <span>⌕</span>
+        Search your learning...
+      </div>
 
-                        <div className="dashboard-header">
+      <div className="dashboard-profile">N</div>
+    </div>
 
-                            <div className="dashboard-brand">
-                                <span className="dashboard-logo">
-                                    <BookOpen size={16} />
-                                </span>
-                                SkillWeave
-                            </div>
+    <div className="dashboard-body">
 
-                            <div className="dashboard-search">
-                                <span>⌕</span>
-                                Search your learning...
-                            </div>
+      <aside className="dashboard-sidebar">
+        <div className="sidebar-active">Overview</div>
+        <div>My Learning</div>
+        <div>Learning Paths</div>
+        <div>Projects</div>
+        <div>My Progress</div>
+      </aside>
 
-                            <div className="dashboard-profile">N</div>
+      <div className="dashboard-main">
 
-                        </div>
+        <div className="dashboard-welcome">
+          <div>
+            <small>YOUR LEARNING SPACE</small>
+            <h3>Welcome back!</h3>
+            <p>Ready to make progress today?</p>
+          </div>
 
-                        <div className="dashboard-body">
+          <span className="dashboard-streak">
+            ✦ Keep learning
+          </span>
+        </div>
 
-                            <aside className="dashboard-sidebar">
-                                <div className="sidebar-active">
-                                    Overview
-                                </div>
-                                <div>My Learning</div>
-                                <div>Learning Paths</div>
-                                <div>Projects</div>
-                                <div>My Progress</div>
-                            </aside>
+        <div className="dashboard-stats">
+          <div className="stat-card">
+            <span>Learning hours</span>
+            <strong>24.5</strong>
+            <small>This month</small>
+          </div>
 
-                            <div className="dashboard-main">
+          <div className="stat-card">
+            <span>Courses</span>
+            <strong>08</strong>
+            <small>In progress</small>
+          </div>
 
-                                <div className="dashboard-welcome">
-                                    <div>
-                                        <small>YOUR LEARNING SPACE</small>
-                                        <h3>Welcome back!</h3>
-                                        <p>Ready to make progress today?</p>
-                                    </div>
+          <div className="stat-card">
+            <span>Goals achieved</span>
+            <strong>72%</strong>
+            <small>Weekly progress</small>
+          </div>
+        </div>
 
-                                    <span className="dashboard-streak">
-                                        ✦ Keep learning
-                                    </span>
-                                </div>
+        <div className="dashboard-section-title">
+          <strong>Continue learning</strong>
+          <span>View all ↗</span>
+        </div>
 
-                                <div className="dashboard-stats">
+        <div className="dashboard-courses">
+          <div className="dashboard-course">
+            <div className="course-symbol purple">{'</>'}</div>
 
-                                    <div className="stat-card">
-                                        <span>Learning hours</span>
-                                        <strong>24.5</strong>
-                                        <small>This month</small>
-                                    </div>
+            <div>
+              <strong>Frontend Development</strong>
+              <span>12 lessons · 68% completed</span>
+              <div className="course-progress">
+                <i style={{ width: '68%' }} />
+              </div>
+            </div>
+          </div>
 
-                                    <div className="stat-card">
-                                        <span>Courses</span>
-                                        <strong>08</strong>
-                                        <small>In progress</small>
-                                    </div>
+          <div className="dashboard-course">
+            <div className="course-symbol blue">JS</div>
 
-                                    <div className="stat-card">
-                                        <span>Goals achieved</span>
-                                        <strong>72%</strong>
-                                        <small>Weekly progress</small>
-                                    </div>
+            <div>
+              <strong>JavaScript Fundamentals</strong>
+              <span>18 lessons · 42% completed</span>
+              <div className="course-progress">
+                <i style={{ width: '42%' }} />
+              </div>
+            </div>
+          </div>
+        </div>
 
-                                </div>
-
-                                <div className="dashboard-section-title">
-                                    <strong>Continue learning</strong>
-                                    <span>View all ↗</span>
-                                </div>
-
-                                <div className="dashboard-courses">
-
-                                    <div className="dashboard-course">
-                                        <div className="course-symbol purple">
-                                            {'</>'}
-                                        </div>
-                                        <div>
-                                            <strong>Frontend Development</strong>
-                                            <span>12 lessons · 68% completed</span>
-                                            <div className="course-progress">
-                                                <i style={{ width: '68%' }} />
-                                            </div>
-                                        </div>
-                                    </div>
-
-                                    <div className="dashboard-course">
-                                        <div className="course-symbol blue">
-                                            JS
-                                        </div>
-                                        <div>
-                                            <strong>JavaScript Fundamentals</strong>
-                                            <span>18 lessons · 42% completed</span>
-                                            <div className="course-progress">
-                                                <i style={{ width: '42%' }} />
-                                            </div>
-                                        </div>
-                                    </div>
-
-                                </div>
-
-                            </div>
-
-                        </div>
-
-                    </div>
-
-                </div>
+      </div>
+    </div>
+  </div>
+</div>
 
             </section>
 
+            
+{/* COURSES SECTION */}
+<section className="home-courses" id="courses">
+  <div className="courses-container">
+
+    <div className="courses-content">
+      <span className="courses-eyebrow">
+        <BookOpen size={16} />
+        EXPLORE COURSES
+      </span>
+
+      <h2>
+        Find your next skill.
+        <span>Start learning today.</span>
+      </h2>
+
+      <p>
+        Explore courses across development, cybersecurity,
+        cloud computing, data science and more.
+      </p>
+
+      <a href="/register" className="hero-btn-primary">
+        Get Started
+        <ArrowUpRight size={17} />
+      </a>
+    </div>
+
+    <div className="courses-decoration" aria-hidden="true">
+      <BookOpen size={100} strokeWidth={1} />
+      <Sparkles size={32} className="courses-sparkle" />
+    </div>
+
+  </div>
+</section>
+{/* HOW IT WORKS */}
+<section className="how-section" id="how-it-works">
+
+  <div className="how-heading">
+    <span className="how-eyebrow">
+      <Sparkles size={15} />
+      HOW IT WORKS
+    </span>
+
+    <h2>
+      Your learning journey.
+      <span>Step by step.</span>
+    </h2>
+
+    <p>
+      From discovering a course to tracking your progress,
+      SkillWeave makes learning simple and structured.
+    </p>
+  </div>
+
+  <div className="how-grid">
+
+    <article className="how-card">
+      <div className="how-card-top">
+        <span className="how-icon">
+          <BookOpen size={24} />
+        </span>
+        <span className="how-number">01</span>
+      </div>
+
+      <h3>Explore courses</h3>
+      <p>
+        Discover courses across development, cybersecurity,
+        cloud computing and other IT domains.
+      </p>
+    </article>
+
+    <article className="how-card">
+      <div className="how-card-top">
+        <span className="how-icon">
+          <Code2 size={24} />
+        </span>
+        <span className="how-number">02</span>
+      </div>
+
+      <h3>Learn and practice</h3>
+      <p>
+        Follow lessons, explore practical concepts and
+        build your skills through hands-on learning.
+      </p>
+    </article>
+
+    <article className="how-card">
+      <div className="how-card-top">
+        <span className="how-icon">
+          <Brain size={24} />
+        </span>
+        <span className="how-number">03</span>
+      </div>
+
+      <h3>Test your knowledge</h3>
+      <p>
+        Take quizzes, identify knowledge gaps and
+        review topics that need more attention.
+      </p>
+    </article>
+
+    <article className="how-card">
+      <div className="how-card-top">
+        <span className="how-icon">
+          <Rocket size={24} />
+        </span>
+        <span className="how-number">04</span>
+      </div>
+
+      <h3>Track your progress</h3>
+      <p>
+        Monitor your learning progress, review results
+        and continue building your career-ready skills.
+      </p>
+    </article>
+
+  </div>
+
+  <div className="how-action">
+    <a href="/register" className="hero-btn-primary">
+      Start Learning
+      <ArrowUpRight size={17} />
+    </a>
+  </div>
+
+</section>
             {/* SCROLL SHOWCASE */}
 
             <section className="showcase-section" id="platform">

@@ -1006,3 +1006,328 @@
         padding: 25px;
     }
 }
+
+/* COURSES SECTION */
+
+.home-courses {
+    position: relative;
+    overflow: hidden;
+    padding: 90px 7%;
+    background: linear-gradient(
+        180deg,
+        #f7f9ff 0%,
+        #eaf3ff 100%
+    );
+    color: #10152b;
+}
+
+.courses-container {
+    position: relative;
+    isolation: isolate;
+    max-width: 1150px;
+    min-height: 340px;
+    margin: 0 auto;
+    padding: 55px;
+    overflow: hidden;
+
+    display: flex;
+    align-items: center;
+
+    background:
+        radial-gradient(
+            ellipse at 90% 30%,
+            rgba(109, 184, 255, 0.35),
+            transparent 55%
+        ),
+        linear-gradient(135deg, #ffffff, #eaf3ff);
+
+    border: 1px solid rgba(255, 255, 255, 0.95);
+    border-radius: 26px;
+
+    box-shadow:
+        0 25px 60px rgba(39, 100, 220, 0.10),
+        inset 0 1px 2px rgba(255, 255, 255, 0.9);
+}
+
+.courses-content {
+    position: relative;
+    z-index: 2;
+    max-width: 650px;
+}
+
+.courses-eyebrow {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    color: #2764dc;
+    font-size: 12px;
+    font-weight: 800;
+    letter-spacing: 1.5px;
+}
+
+.courses-content h2 {
+    margin: 20px 0 16px;
+    font-family: 'Manrope', sans-serif;
+    font-size: clamp(35px, 5vw, 57px);
+    line-height: 1.1;
+    letter-spacing: -2.5px;
+}
+
+.courses-content h2 span {
+    display: block;
+    color: #2764dc;
+    font-family: Georgia, serif;
+    font-style: italic;
+    font-weight: 400;
+}
+
+.courses-content p {
+    max-width: 520px;
+    margin: 0 0 25px;
+    color: #68718a;
+    font-size: 15px;
+    line-height: 1.8;
+}
+
+.courses-content .hero-btn-primary {
+    display: inline-flex;
+}
+
+.courses-decoration {
+    position: absolute;
+    z-index: 1;
+    right: 8%;
+    top: 50%;
+    transform: translateY(-50%);
+
+    width: 190px;
+    height: 190px;
+    display: grid;
+    place-items: center;
+
+    color: #2764dc;
+    background: rgba(255, 255, 255, 0.45);
+    border: 1px solid rgba(255, 255, 255, 0.9);
+    border-radius: 45px;
+    box-shadow:
+        0 20px 40px rgba(39, 100, 220, 0.12),
+        inset 0 1px 3px white;
+}
+
+.courses-sparkle {
+    position: absolute;
+    top: 20px;
+    right: 20px;
+    color: #6a8ff0;
+}
+
+@media (max-width: 900px) {
+    .courses-decoration {
+        display: none;
+    }
+
+    .courses-container {
+        padding: 40px;
+    }
+}
+
+@media (max-width: 480px) {
+    .home-courses {
+        padding: 60px 18px;
+    }
+
+    .courses-container {
+        min-height: auto;
+        padding: 28px 22px;
+        border-radius: 20px;
+    }
+
+    .courses-content h2 {
+        font-size: 34px;
+        letter-spacing: -1.5px;
+    }
+
+    .courses-content p {
+        font-size: 13px;
+    }
+}
+/* HOW IT WORKS */
+
+.how-section {
+    position: relative;
+    width: 100%;
+    padding: 100px 7%;
+    box-sizing: border-box;
+    background:
+        radial-gradient(
+            ellipse at 15% 10%,
+            rgba(145, 202, 255, 0.30),
+            transparent 45%
+        ),
+        linear-gradient(
+            180deg,
+            #f7f9ff 0%,
+            #eaf3ff 100%
+        );
+    color: #10152b;
+}
+
+.how-heading {
+    max-width: 720px;
+    margin: 0 auto 55px;
+    text-align: center;
+}
+
+.how-eyebrow {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    color: #2764dc;
+    font-size: 12px;
+    font-weight: 800;
+    letter-spacing: 1.5px;
+}
+
+.how-heading h2 {
+    display: flex;
+    flex-direction: column;
+    margin: 20px 0 16px;
+    font-family: 'Manrope', sans-serif;
+    font-size: clamp(35px, 5vw, 57px);
+    line-height: 1.12;
+    letter-spacing: -2.5px;
+}
+
+.how-heading h2 span {
+    color: #2764dc;
+    font-family: Georgia, serif;
+    font-style: italic;
+    font-weight: 400;
+}
+
+.how-heading p {
+    max-width: 550px;
+    margin: 0 auto;
+    color: #68718a;
+    font-size: 15px;
+    line-height: 1.8;
+}
+
+.how-grid {
+    max-width: 1150px;
+    margin: 0 auto;
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 20px;
+}
+
+.how-card {
+    position: relative;
+    min-height: 220px;
+    padding: 25px;
+    overflow: hidden;
+    border: 1px solid rgba(255, 255, 255, 0.95);
+    border-radius: 20px;
+    background: linear-gradient(
+        145deg,
+        #ffffff,
+        #f1f6ff
+    );
+    box-shadow:
+        0 12px 30px rgba(39, 100, 220, 0.08),
+        inset 0 1px 2px rgba(255, 255, 255, 0.9);
+    transition: transform 0.3s ease, box-shadow 0.3s ease;
+}
+
+.how-card:hover {
+    transform: translateY(-7px);
+    box-shadow: 0 20px 40px rgba(39, 100, 220, 0.15);
+}
+
+.how-card-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 24px;
+}
+
+.how-icon {
+    width: 48px;
+    height: 48px;
+    display: grid;
+    place-items: center;
+    border-radius: 13px;
+    color: #2764dc;
+    background: #e8f0ff;
+    box-shadow: 0 7px 15px rgba(39, 100, 220, 0.12);
+}
+
+.how-number {
+    color: #8d9ab5;
+    font-family: 'DM Mono', monospace;
+    font-size: 13px;
+    font-weight: 700;
+}
+
+.how-card h3 {
+    margin: 0 0 10px;
+    color: #10152b;
+    font-family: 'Manrope', sans-serif;
+    font-size: 19px;
+    letter-spacing: -0.6px;
+}
+
+.how-card p {
+    margin: 0;
+    color: #68718a;
+    font-size: 13px;
+    line-height: 1.75;
+}
+
+.how-action {
+    display: flex;
+    justify-content: center;
+    margin-top: 40px;
+}
+
+.how-action .hero-btn-primary {
+    display: inline-flex;
+}
+
+/* RESPONSIVE */
+
+@media (max-width: 900px) {
+    .how-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 600px) {
+    .how-section {
+        padding: 65px 18px;
+    }
+
+    .how-heading {
+        margin-bottom: 35px;
+    }
+
+    .how-heading h2 {
+        font-size: 34px;
+        letter-spacing: -1.5px;
+    }
+
+    .how-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .how-card {
+        min-height: auto;
+        padding: 22px;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .how-card {
+        transition: none;
+    }
+}
