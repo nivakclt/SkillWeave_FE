@@ -23,6 +23,7 @@ const initialFormData = {
 
 const createEmptyLesson = () => ({
   title: '',
+  topic: '',
   content: '',
   videoUrl: ''
 })
@@ -162,13 +163,28 @@ function CreateCourse() {
       return
     }
 
+    // A lesson containing details must have a title
     const hasInvalidLesson = lessons.some(lesson =>
       !lesson.title.trim() &&
-      (lesson.content.trim() || lesson.videoUrl.trim())
+      (
+        lesson.topic.trim() ||
+        lesson.content.trim() ||
+        lesson.videoUrl.trim()
+      )
     )
 
     if (hasInvalidLesson) {
-      setError('Enter a title for every lesson containing content or a video.')
+      setError('Enter a title for every lesson containing details.')
+      return
+    }
+
+    // Every titled lesson must have a topic
+    const hasMissingTopic = lessons.some(lesson =>
+      lesson.title.trim() && !lesson.topic.trim()
+    )
+
+    if (hasMissingTopic) {
+      setError('Enter a topic for every lesson.')
       return
     }
 
@@ -176,6 +192,7 @@ function CreateCourse() {
       .filter(lesson => lesson.title.trim())
       .map((lesson, index) => ({
         title: lesson.title.trim(),
+        topic: lesson.topic.trim(),
         content: lesson.content.trim(),
         videoUrl: lesson.videoUrl.trim(),
         order: index + 1
@@ -434,8 +451,23 @@ function CreateCourse() {
                       onChange={e =>
                         handleLessonChange(index, 'title', e.target.value)
                       }
-                      placeholder="e.g. Introduction to React"
+                      placeholder="e.g. Introduction to JavaScript"
                     />
+                  </div>
+
+                  <div className="instructor-form-group">
+                    <label>Lesson Topic</label>
+                    <input
+                      value={lesson.topic}
+                      onChange={e =>
+                        handleLessonChange(index, 'topic', e.target.value)
+                      }
+                      placeholder="e.g. Variables"
+                    />
+                    <small>
+                      Use the same topic name as the related quiz questions
+                      so Learning Recovery can find this lesson.
+                    </small>
                   </div>
 
                   <div className="instructor-form-group">

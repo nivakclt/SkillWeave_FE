@@ -1,5 +1,11 @@
+import { useState } from 'react'
+import {
+  NavLink,
+  Outlet,
+  Link,
+  useNavigate
+} from 'react-router-dom'
 
-import { NavLink, Outlet, Link } from 'react-router-dom'
 import {
   LayoutDashboard,
   BookOpen,
@@ -12,68 +18,111 @@ import {
   GraduationCap,
   Bell,
   Search,
-  Menu
+  Menu,
+  X
 } from 'lucide-react'
-import { useNavigate } from 'react-router-dom'
+
 import { useAuth } from '../context/AuthContext'
 
+const menuItems = [
+  {
+    name: 'Dashboard',
+    path: '/instructor/dashboard',
+    icon: LayoutDashboard
+  },
+  {
+    name: 'My Courses',
+    path: '/instructor/courses',
+    icon: BookOpen
+  },
+  {
+    name: 'Create Course',
+    path: '/instructor/create-course',
+    icon: PlusCircle
+  },
+  {
+    name: 'Students',
+    path: '/instructor/students',
+    icon: Users
+  },
+  {
+    name: 'Quiz Management',
+    path: '/instructor/quizzes',
+    icon: ClipboardList
+  },
+  {
+    name: 'Performance',
+    path: '/instructor/performance',
+    icon: ChartNoAxesCombined
+  },
+  {
+    name: 'My Profile',
+    path: '/instructor/profile',
+    icon: UserRound
+  }
+]
+
 function InstructorLayout() {
-  const { logout } = useAuth()
-const navigate = useNavigate()
+  const { user, logout } = useAuth()
+  const navigate = useNavigate()
 
-const handleLogout = () => {
-  logout()
-  navigate('/login', { replace: true })
-}
+  const [menuOpen, setMenuOpen] = useState(false)
+  const [search, setSearch] = useState('')
+  const [searchOpen, setSearchOpen] = useState(false)
+  const [notificationsOpen, setNotificationsOpen] =
+    useState(false)
 
-  const menuItems = [
-    {
-      name: 'Dashboard',
-      path: '/instructor/dashboard',
-      icon: LayoutDashboard
-    },
-    {
-      name: 'My Courses',
-      path: '/instructor/courses',
-      icon: BookOpen
-    },
-    {
-      name: 'Create Course',
-      path: '/instructor/create-course',
-      icon: PlusCircle
-    },
-    {
-      name: 'Students',
-      path: '/instructor/students',
-      icon: Users
-    },
-    {
-      name: 'Quiz Management',
-      path: '/instructor/quizzes',
-      icon: ClipboardList
-    },
-    {
-      name: 'Performance',
-      path: '/instructor/performance',
-      icon: ChartNoAxesCombined
-    },
-    {
-      name: 'My Profile',
-      path: '/instructor/profile',
-      icon: UserRound
-    }
-  ]
+  const instructorName = user?.name || 'Instructor'
+  const avatarLetter = instructorName.charAt(0).toUpperCase()
+
+  const searchResults = menuItems.filter((item) =>
+    item.name.toLowerCase().includes(search.trim().toLowerCase())
+  )
+
+  const handleLogout = async () => {
+    await logout()
+    navigate('/login', { replace: true })
+  }
+
+  const closeMenu = () => {
+    setMenuOpen(false)
+  }
+
+  const selectSearchResult = () => {
+    setSearch('')
+    setSearchOpen(false)
+    closeMenu()
+  }
 
   return (
     <div className="instructor-layout">
 
-      {/* Sidebar */}
-      <aside className="instructor-sidebar">
+      {/* Mobile overlay */}
+      {menuOpen && (
+        <button
+          type="button"
+          className="instructor-sidebar-overlay"
+          aria-label="Close navigation menu"
+          onClick={closeMenu}
+        />
+      )}
 
-        <Link to="/" className="instructor-brand">
+      {/* Sidebar */}
+      <aside
+        id="instructor-sidebar"
+        className={`instructor-sidebar ${
+          menuOpen ? 'mobile-open' : ''
+        }`}
+      >
+        <Link
+          to="/"
+          className="instructor-brand"
+          onClick={closeMenu}
+        >
           <span className="instructor-brand-icon">
             <GraduationCap size={25} />
           </span>
+
           <span>SkillWeave</span>
         </Link>
 
@@ -81,7 +130,10 @@ const handleLogout = () => {
           TEACHING SPACE
         </div>
 
-        <nav className="instructor-nav">
+        <nav
+          className="instructor-nav"
+          aria-label="Instructor navigation"
+        >
           {menuItems.map((item) => {
             const Icon = item.icon
 
@@ -89,7 +141,7 @@ const handleLogout = () => {
               <NavLink
                 key={item.path}
                 to={item.path}
-                end={item.path === '/instructor/dashboard'}
+                onClick={closeMenu}
                 className={({ isActive }) =>
                   isActive
                     ? 'instructor-nav-link active'
@@ -103,7 +155,7 @@ const handleLogout = () => {
           })}
         </nav>
 
-        {/* Help Card */}
+        {/* Help card */}
         <div className="instructor-sidebar-help">
           <div className="instructor-help-icon">
             <GraduationCap size={22} />
@@ -112,49 +164,60 @@ const handleLogout = () => {
           <h4>Inspire learners!</h4>
 
           <p>
-            Share your knowledge and help students achieve their goals.
+            Share your knowledge and help students achieve
+            their goals.
           </p>
 
-          <Link to="/instructor/create-course">
+          <Link
+            to="/instructor/create-course"
+            onClick={closeMenu}
+          >
             Create a course <span>→</span>
           </Link>
         </div>
 
-        {/* Sidebar Bottom */}
+        {/* Sidebar bottom */}
         <div className="instructor-sidebar-bottom">
-
           <div className="instructor-user">
-            <div className="instructor-avatar">I</div>
+            <div className="instructor-avatar">
+              {avatarLetter}
+            </div>
 
             <div className="instructor-user-info">
-              <h4>Instructor</h4>
+              <h4>{instructorName}</h4>
               <p>Instructor Account</p>
             </div>
           </div>
 
-          <button onClick={handleLogout}
-           className="instructor-logout">
+          <button
+            type="button"
+            onClick={handleLogout}
+            className="instructor-logout"
+          >
             <LogOut size={18} />
             <span>Logout</span>
           </button>
-
         </div>
-
       </aside>
 
-      {/* Main Content */}
+      {/* Main content */}
       <main className="instructor-main">
 
         {/* Topbar */}
         <header className="instructor-topbar">
-
           <div className="instructor-topbar-left">
 
             <button
+              type="button"
               className="instructor-mobile-menu"
-              aria-label="Open navigation menu"
+              aria-label={
+                menuOpen ? 'Close navigation menu' : 'Open navigation menu'
+              }
+              aria-expanded={menuOpen}
+              aria-controls="instructor-sidebar"
+              onClick={() => setMenuOpen(!menuOpen)}
             >
-              <Menu size={21} />
+              {menuOpen ? <X size={21} /> : <Menu size={21} />}
             </button>
 
             <div>
@@ -164,43 +227,98 @@ const handleLogout = () => {
 
               <h3>Teaching Workspace</h3>
             </div>
-
           </div>
 
           <div className="instructor-topbar-right">
 
-            <div className="instructor-topbar-search">
-              <Search size={17} />
+            {/* Navigation search */}
+            <div className="instructor-search-wrapper">
+              <div className="instructor-topbar-search">
+                <Search size={17} />
 
-              <input
-                type="text"
-                placeholder="Search anything..."
-              />
+                <input
+                  type="text"
+                  value={search}
+                  placeholder="Search navigation..."
+                  aria-label="Search instructor navigation"
+                  onFocus={() => setSearchOpen(true)}
+                  onChange={(e) => {
+                    setSearch(e.target.value)
+                    setSearchOpen(true)
+                  }}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Escape') {
+                      setSearchOpen(false)
+                    }
+
+                    if (
+                      e.key === 'Enter' &&
+                      search.trim() &&
+                      searchResults.length > 0
+                    ) {
+                      navigate(searchResults[0].path)
+                      selectSearchResult()
+                    }
+                  }}
+                />
+              </div>
+
+              {searchOpen && search.trim() && (
+                <div className="instructor-search-results">
+                  {searchResults.length > 0 ? (
+                    searchResults.map((item) => (
+                      <Link
+                        key={item.path}
+                        to={item.path}
+                        onClick={selectSearchResult}
+                      >
+                        {item.name}
+                      </Link>
+                    ))
+                  ) : (
+                    <p>No matching pages</p>
+                  )}
+                </div>
+              )}
             </div>
 
-            <button
-              className="instructor-notification-btn"
-              aria-label="Notifications"
+            {/* Notifications */}
+            <div className="instructor-notification-wrapper">
+              <button
+                type="button"
+                className="instructor-notification-btn"
+                aria-label="Notifications"
+                aria-expanded={notificationsOpen}
+                onClick={() =>
+                  setNotificationsOpen(!notificationsOpen)
+                }
+              >
+                <Bell size={20} />
+              </button>
+
+              {notificationsOpen && (
+                <div className="instructor-notification-panel">
+                  <h4>Notifications</h4>
+                  <p>No notifications yet.</p>
+                </div>
+              )}
+            </div>
+
+            <Link
+              to="/instructor/profile"
+              className="instructor-topbar-avatar"
+              aria-label="Open instructor profile"
             >
-              <Bell size={20} />
-              <span></span>
-            </button>
-
-            <div className="instructor-topbar-avatar">
-              I
-            </div>
-
+              {avatarLetter}
+            </Link>
           </div>
-
         </header>
 
-        {/* Nested Pages Render Here */}
+        {/* Nested instructor pages */}
         <section className="instructor-content">
           <Outlet />
         </section>
-
       </main>
-
     </div>
   )
 }

@@ -1,96 +1,20 @@
-
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import {
   ArrowLeft,
   ClipboardList,
   Clock,
-  BookOpen,
   Target,
   Save,
   Plus,
   Trash2,
-  CheckCircle2,
   Tag
 } from 'lucide-react'
-
-const IT_CATEGORIES = [
-  'Software & Web Development',
-  'Cybersecurity',
-  'Networking & Infrastructure',
-  'Cloud Computing & DevOps',
-  'Data Science & AI',
-  'UI/UX Design',
-  'Database Management',
-  'Software Testing & QA'
-]
-
-const TOPICS_BY_CATEGORY = {
-  'Software & Web Development': [
-    'JavaScript',
-    'React',
-    'Node.js',
-    'Express.js',
-    'Next.js',
-    'HTML & CSS',
-    'Python',
-    'Java',
-    'API Development'
-  ],
-  Cybersecurity: [
-    'Network Security',
-    'Ethical Hacking Fundamentals',
-    'Cryptography',
-    'Web Security',
-    'Security Fundamentals'
-  ],
-  'Networking & Infrastructure': [
-    'OSI Model',
-    'TCP/IP',
-    'DNS & DHCP',
-    'Routing & Switching',
-    'Linux Fundamentals'
-  ],
-  'Cloud Computing & DevOps': [
-    'AWS',
-    'Azure',
-    'Docker',
-    'Kubernetes',
-    'CI/CD',
-    'Cloud Fundamentals'
-  ],
-  'Data Science & AI': [
-    'Python for Data Science',
-    'SQL Analytics',
-    'Machine Learning',
-    'Generative AI',
-    'Data Visualization'
-  ],
-  'UI/UX Design': [
-    'Figma',
-    'Wireframing',
-    'Prototyping',
-    'Design Principles',
-    'Accessibility'
-  ],
-  'Database Management': [
-    'MongoDB',
-    'MySQL',
-    'PostgreSQL',
-    'Database Design',
-    'SQL Queries'
-  ],
-  'Software Testing & QA': [
-    'Manual Testing',
-    'Automation Testing',
-    'Test Cases',
-    'API Testing',
-    'Bug Reporting'
-  ]
-}
+import toast from 'react-hot-toast'
+import axiosInstance from '../../api/axiosInstance'
 
 const createEmptyQuestion = () => ({
-  id: Date.now() + Math.random(),
+  id: crypto.randomUUID(),
   questionText: '',
   options: ['', '', '', ''],
   correctAnswer: 0,
@@ -112,13 +36,60 @@ function CreateQuiz() {
     questions: []
   })
 
+  const [courses, setCourses] = useState([])
+  const [loadingCourses, setLoadingCourses] = useState(true)
+  const [saving, setSaving] = useState(false)
   const [currentQuestion, setCurrentQuestion] = useState(
-    createEmptyQuestion()
+    createEmptyQuestion
   )
-
   const [newMisconception, setNewMisconception] = useState('')
 
-  const availableTopics = TOPICS_BY_CATEGORY[quizData.category] || []
+  useEffect(() => {
+    const fetchCourses = async () => {
+      try {
+        const response = await axiosInstance.get(
+          '/instructor/my-courses'
+        )
+
+        const data = response.data
+
+        const courseList = Array.isArray(data)
+          ? data
+          : data.courses || data.data || []
+
+        setCourses(courseList)
+      } catch (error) {
+        toast.error(
+          error.response?.data?.message ||
+            'Failed to load courses'
+        )
+      } finally {
+        setLoadingCourses(false)
+      }
+    }
+
+    fetchCourses()
+  }, [])
+
+  const categories = [
+    ...new Set(courses.map((course) => course.category).filter(Boolean))
+  ]
+
+  const filteredCourses = courses.filter(
+    (course) => course.category === quizData.category
+  )
+
+  const selectedCourse = courses.find(
+    (course) => course._id === quizData.course
+  )
+
+  const availableTopics = [
+    ...new Set(
+      (selectedCourse?.lessons || [])
+        .map((lesson) => lesson.topic?.trim())
+        .filter(Boolean)
+    )
+  ]
 
   const handleQuizChange = (e) => {
     const { name, value } = e.target
@@ -128,6 +99,10 @@ function CreateQuiz() {
       [name]: value,
       ...(name === 'category' ? { course: '' } : {})
     }))
+
+    if (name === 'category' || name === 'course') {
+      setCurrentQuestion(createEmptyQuestion())
+    }
   }
 
   const handleQuestionChange = (field, value) => {
@@ -156,6 +131,7 @@ function CreateQuiz() {
         (item) => item.toLowerCase() === tag.toLowerCase()
       )
     ) {
+      toast.error('This tag already exists')
       return
     }
 
@@ -167,26 +143,27 @@ function CreateQuiz() {
     setNewMisconception('')
   }
 
-  const removeMisconceptionTag = (tagToRemove) => {
+  const removeMisconceptionTag = (tag) => {
     setCurrentQuestion((prev) => ({
       ...prev,
       misconceptionTags: prev.misconceptionTags.filter(
-        (tag) => tag !== tagToRemove
+        (item) => item !== tag
       )
     }))
   }
 
   const addQuestion = () => {
     const validOptions = currentQuestion.options.every(
-      (option) => option.trim() !== ''
+      (option) => option.trim()
     )
 
     if (
       !currentQuestion.questionText.trim() ||
       !currentQuestion.topic ||
-      !validOptions
+      !validOptions ||
+      Number(currentQuestion.marks) < 1
     ) {
-      alert('Please complete the question, all options and topic.')
+      toast.error('Complete the question, options, topic and marks')
       return
     }
 
@@ -202,21 +179,59 @@ function CreateQuiz() {
   const removeQuestion = (id) => {
     setQuizData((prev) => ({
       ...prev,
-      questions: prev.questions.filter((question) => question.id !== id)
+      questions: prev.questions.filter(
+        (question) => question.id !== id
+      )
     }))
   }
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault()
 
     if (quizData.questions.length === 0) {
-      alert('Please add at least one question.')
+      toast.error('Add at least one question')
       return
     }
 
-    console.log('Complete Quiz Data:', quizData)
-    alert('Quiz saved. Backend integration will be added later.')
-    navigate('/instructor/quizzes')
+    if (
+      Number(quizData.duration) < 1 ||
+      Number(quizData.passingScore) < 1 ||
+      Number(quizData.passingScore) > 100
+    ) {
+      toast.error('Check the quiz settings')
+      return
+    }
+
+    const payload = {
+      title: quizData.title.trim(),
+      description: quizData.description.trim(),
+      category: quizData.category,
+      course: quizData.course,
+      duration: Number(quizData.duration),
+      passingScore: Number(quizData.passingScore),
+      questions: quizData.questions.map(({ id, ...question }) => ({
+        ...question,
+        questionText: question.questionText.trim(),
+        options: question.options.map((option) => option.trim()),
+        marks: Number(question.marks)
+      }))
+    }
+
+    try {
+      setSaving(true)
+
+      await axiosInstance.post('/instructor/create-quiz', payload)
+
+      toast.success('Quiz saved successfully')
+      navigate('/instructor/quizzes')
+    } catch (error) {
+      toast.error(
+        error.response?.data?.message ||
+          'Failed to save quiz'
+      )
+    } finally {
+      setSaving(false)
+    }
   }
 
   return (
@@ -234,7 +249,7 @@ function CreateQuiz() {
         <div>
           <span className="instructor-eyebrow">ASSESSMENTS</span>
           <h1>Create New Quiz</h1>
-          <p>Build assessments across different IT learning domains.</p>
+          <p>Build assessments for your courses.</p>
         </div>
       </div>
 
@@ -246,7 +261,7 @@ function CreateQuiz() {
             </div>
             <div>
               <h2>Quiz Information</h2>
-              <p>Set up the basic details of your assessment.</p>
+              <p>Set up your assessment details.</p>
             </div>
           </div>
 
@@ -254,11 +269,10 @@ function CreateQuiz() {
             <div className="create-quiz-field full">
               <label>Quiz Title</label>
               <input
-                type="text"
                 name="title"
-                placeholder="e.g. React Fundamentals Assessment"
                 value={quizData.title}
                 onChange={handleQuizChange}
+                placeholder="e.g. JavaScript Fundamentals Quiz"
                 required
               />
             </div>
@@ -268,7 +282,6 @@ function CreateQuiz() {
               <textarea
                 name="description"
                 rows="3"
-                placeholder="Describe the purpose of this assessment..."
                 value={quizData.description}
                 onChange={handleQuizChange}
                 required
@@ -284,7 +297,7 @@ function CreateQuiz() {
                 required
               >
                 <option value="">Select IT domain</option>
-                {IT_CATEGORIES.map((category) => (
+                {categories.map((category) => (
                   <option key={category} value={category}>
                     {category}
                   </option>
@@ -294,14 +307,20 @@ function CreateQuiz() {
 
             <div className="create-quiz-field">
               <label>Course</label>
-              <input
-                type="text"
+              <select
                 name="course"
-                placeholder="Enter course name"
                 value={quizData.course}
                 onChange={handleQuizChange}
+                disabled={!quizData.category || loadingCourses}
                 required
-              />
+              >
+                <option value="">Select course</option>
+                {filteredCourses.map((course) => (
+                  <option key={course._id} value={course._id}>
+                    {course.title}
+                  </option>
+                ))}
+              </select>
             </div>
           </div>
         </div>
@@ -313,16 +332,12 @@ function CreateQuiz() {
             </div>
             <div>
               <h2>Quiz Settings</h2>
-              <p>Configure the assessment rules.</p>
             </div>
           </div>
 
           <div className="create-quiz-fields settings">
             <div className="create-quiz-field">
-              <label>
-                <Clock size={15} />
-                Time Limit (minutes)
-              </label>
+              <label><Clock size={15} /> Time Limit (minutes)</label>
               <input
                 type="number"
                 name="duration"
@@ -334,10 +349,7 @@ function CreateQuiz() {
             </div>
 
             <div className="create-quiz-field">
-              <label>
-                <Target size={15} />
-                Passing Score (%)
-              </label>
+              <label><Target size={15} /> Passing Score (%)</label>
               <input
                 type="number"
                 name="passingScore"
@@ -358,7 +370,7 @@ function CreateQuiz() {
             </div>
             <div>
               <h2>Question Builder</h2>
-              <p>Add questions, topics and possible misconception tags.</p>
+              <p>Add questions and learning topics.</p>
             </div>
           </div>
 
@@ -367,7 +379,6 @@ function CreateQuiz() {
               <label>Question</label>
               <textarea
                 rows="3"
-                placeholder="Enter your question..."
                 value={currentQuestion.questionText}
                 onChange={(e) =>
                   handleQuestionChange('questionText', e.target.value)
@@ -381,6 +392,7 @@ function CreateQuiz() {
               {currentQuestion.options.map((option, index) => (
                 <div className="quiz-option-input" key={index}>
                   <span>{String.fromCharCode(65 + index)}</span>
+
                   <input
                     type="text"
                     placeholder={`Option ${index + 1}`}
@@ -397,11 +409,10 @@ function CreateQuiz() {
                     onChange={() =>
                       handleQuestionChange('correctAnswer', index)
                     }
-                    title="Mark as correct answer"
+                    aria-label={`Mark option ${index + 1} correct`}
                   />
                 </div>
               ))}
-              <small>Select the radio button beside the correct answer.</small>
             </div>
 
             <div className="create-quiz-fields">
@@ -412,9 +423,9 @@ function CreateQuiz() {
                   onChange={(e) =>
                     handleQuestionChange('topic', e.target.value)
                   }
-                  disabled={!quizData.category}
+                  disabled={!selectedCourse}
                 >
-                  <option value="">Select topic</option>
+                  <option value="">Select lesson topic</option>
                   {availableTopics.map((topic) => (
                     <option key={topic} value={topic}>
                       {topic}
@@ -437,20 +448,12 @@ function CreateQuiz() {
             </div>
 
             <div className="create-quiz-field full misconception-field">
-              <label>
-                <Tag size={15} />
-                Possible Misconception Tags
-              </label>
-
-              <p>
-                Add common misunderstandings this question can help identify.
-              </p>
+              <label><Tag size={15} /> Misconception Tags</label>
 
               <div className="misconception-input-row">
                 <input
-                  type="text"
-                  placeholder="e.g. State changes immediately"
                   value={newMisconception}
+                  placeholder="e.g. Confuses let and const"
                   onChange={(e) => setNewMisconception(e.target.value)}
                   onKeyDown={(e) => {
                     if (e.key === 'Enter') {
@@ -485,40 +488,32 @@ function CreateQuiz() {
               className="add-quiz-question-btn"
               onClick={addQuestion}
             >
-              <Plus size={17} />
-              Add Question
+              <Plus size={17} /> Add Question
             </button>
           </div>
 
           <div className="added-questions-list">
             <h3>Added Questions ({quizData.questions.length})</h3>
 
-            {quizData.questions.length === 0 ? (
-              <p className="no-questions-message">
-                Your added questions will appear here.
-              </p>
-            ) : (
-              quizData.questions.map((question, index) => (
-                <div className="added-question-card" key={question.id}>
-                  <div>
-                    <strong>Question {index + 1}</strong>
-                    <p>{question.questionText}</p>
-                    <small>
-                      {question.topic} · {question.marks} marks ·{' '}
-                      {question.misconceptionTags.length} misconception tags
-                    </small>
-                  </div>
-
-                  <button
-                    type="button"
-                    onClick={() => removeQuestion(question.id)}
-                    title="Remove question"
-                  >
-                    <Trash2 size={17} />
-                  </button>
+            {quizData.questions.map((question, index) => (
+              <div className="added-question-card" key={question.id}>
+                <div>
+                  <strong>Question {index + 1}</strong>
+                  <p>{question.questionText}</p>
+                  <small>
+                    {question.topic} · {question.marks} marks
+                  </small>
                 </div>
-              ))
-            )}
+
+                <button
+                  type="button"
+                  onClick={() => removeQuestion(question.id)}
+                  aria-label="Remove question"
+                >
+                  <Trash2 size={17} />
+                </button>
+              </div>
+            ))}
           </div>
         </div>
 
@@ -531,9 +526,13 @@ function CreateQuiz() {
             Cancel
           </button>
 
-          <button type="submit" className="quiz-save-btn">
+          <button
+            type="submit"
+            className="quiz-save-btn"
+            disabled={saving}
+          >
             <Save size={17} />
-            Save Quiz
+            {saving ? 'Saving...' : 'Save Quiz'}
           </button>
         </div>
       </form>

@@ -204,7 +204,7 @@ setCourses(
   }
 >
   <BookOpen size={15} />
-  Open Course
+  urse
 </button>
               </div>
             </article>

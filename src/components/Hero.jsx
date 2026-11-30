@@ -62,7 +62,6 @@ const Hero = () => {
                 <div className="hero-content">
 
                     <div className="hero-label">
-                        <Sparkles size={19} fill="white" />
                         <span>SkillWeave Learning Platform</span>
                     </div>
 
@@ -330,9 +329,6 @@ const Hero = () => {
             <section className="showcase-section" id="platform">
 
                 <div className="showcase-heading">
-                    <span className="showcase-eyebrow">
-                        <Sparkles size={15} /> THE SKILLWEAVE EXPERIENCE
-                    </span>
 
                     <h2>
                         Everything you need.

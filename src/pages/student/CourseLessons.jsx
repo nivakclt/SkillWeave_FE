@@ -1,5 +1,10 @@
 import { useEffect, useState } from 'react'
-import { useNavigate, useParams } from 'react-router-dom'
+import {
+  useNavigate,
+  useParams,
+  useSearchParams
+} from 'react-router-dom'
+
 import {
   ArrowLeft,
   BookOpen,
@@ -15,6 +20,9 @@ import axiosInstance from '../../api/axiosInstance'
 function CourseLessons() {
   const { courseId } = useParams()
   const navigate = useNavigate()
+
+  const [searchParams] = useSearchParams()
+  const recoveryTopic = searchParams.get('topic')
 
   const [course, setCourse] = useState(null)
   const [activeLesson, setActiveLesson] = useState(null)
@@ -48,13 +56,7 @@ function CourseLessons() {
 
         if (cancelled) return
 
-        const courseData = response.data.course
-
-        const sortedLessons = [...(courseData.lessons || [])]
-          .sort((a, b) => a.order - b.order)
-
-        setCourse(courseData)
-        setActiveLesson(sortedLessons[0] || null)
+        setCourse(response.data.course)
         setCompletedLessons(
           response.data.completedLessons || []
         )
@@ -78,6 +80,28 @@ function CourseLessons() {
       cancelled = true
     }
   }, [courseId])
+
+  // Select the matching recovery lesson
+  useEffect(() => {
+    if (!course) return
+
+    const sortedLessons = [...(course.lessons || [])]
+      .sort((a, b) => a.order - b.order)
+
+    const matchingLesson = recoveryTopic
+      ? sortedLessons.find(
+          (lesson) =>
+            lesson.topic?.trim().toLowerCase() ===
+            recoveryTopic.trim().toLowerCase()
+        )
+      : null
+
+    setActiveLesson(
+      matchingLesson || sortedLessons[0] || null
+    )
+
+    setCompletionError('')
+  }, [course, recoveryTopic])
 
   // Fetch published quizzes for this course
   useEffect(() => {

@@ -1,9 +1,23 @@
-
 import './Footer.css'
 
 function Footer() {
   return (
     <footer className="footer" id="footer">
+
+      <video
+        className="footer-video"
+        autoPlay
+        loop
+        muted
+        playsInline
+        preload="metadata"
+        poster="/videos/learning-footer-poster.jpg"
+        aria-hidden="true"
+      >
+        <source src="/videos/footer.mp4" type="video/mp4" />
+      </video>
+
+      <div className="footer-overlay" />
 
       <div className="footer-content">
 
