@@ -35,6 +35,8 @@ import CreateCourse from './pages/instructor/CreateCourse'
 import InstructorStudents from './pages/instructor/InstructorStudents'
 import InstructorQuizzes from './pages/instructor/InstructorQuizzes'
 import CreateQuiz from './pages/instructor/CreateQuiz'
+import InstructorPerformance from './pages/instructor/InstructorPerformance'
+import InstructorProfile from './pages/instructor/InstructorProfile'
 // admin
 import InstructorApplications from "./pages/admin/InstructorApplications";
 import AdminDashboard from './pages/admin/AdminDashboard'
@@ -92,6 +94,12 @@ function App() {
                 <Route path="students" element={<InstructorStudents />} />
                 <Route path="quizzes" element={<InstructorQuizzes />} />
                 <Route path="create-quiz" element={<CreateQuiz />} />
+                 <Route path="performance" element={<InstructorPerformance />} />
+                 <Route
+    path="/instructor/profile"
+    element={<InstructorProfile />}
+/>
+
               </Route>
             </Route>
 

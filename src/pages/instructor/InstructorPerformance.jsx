@@ -206,14 +206,7 @@ function InstructorPerformance() {
                   <div className="instructor-performance-course-main">
 
                     <div className="instructor-performance-course-image">
-                      {course.thumbnail ? (
-                        <img
-                          src={course.thumbnail}
-                          alt={course.title}
-                        />
-                      ) : (
                         <BookOpen size={22} />
-                      )}
                     </div>
 
                     <div className="instructor-performance-course-info">
