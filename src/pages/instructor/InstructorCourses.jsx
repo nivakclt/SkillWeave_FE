@@ -1,3 +1,4 @@
+
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import axiosInstance from '../../api/axiosInstance'
@@ -8,7 +9,8 @@ import {
   BookOpen,
   Pencil,
   Eye,
-  Clock
+  Clock,
+  Trash2
 } from 'lucide-react'
 
 // Convert the saved thumbnail path into a full image URL
@@ -35,29 +37,69 @@ function InstructorCourses() {
   const [courses, setCourses] = useState([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
+  const [message, setMessage] = useState('')
+  const [deletingId, setDeletingId] = useState(null)
+
+  const fetchCourses = async () => {
+    try {
+      setError('')
+
+      const response = await axiosInstance.get(
+        '/instructor/my-courses'
+      )
+
+      setCourses(response.data.courses || [])
+    } catch (err) {
+      setError(
+        err.response?.data?.message || 'Failed to load courses'
+      )
+    } finally {
+      setLoading(false)
+    }
+  }
 
   useEffect(() => {
-    const fetchCourses = async () => {
-      try {
-        const response = await axiosInstance.get(
-          '/instructor/my-courses'
-        )
-
-        setCourses(response.data.courses || [])
-      } catch (err) {
-        setError(
-          err.response?.data?.message || 'Failed to load courses'
-        )
-      } finally {
-        setLoading(false)
-      }
-    }
-
     fetchCourses()
   }, [])
 
   const formatStatus = (status = '') =>
     status.charAt(0).toUpperCase() + status.slice(1)
+
+  const handleEdit = (courseId) => {
+    navigate(`/instructor/edit-course/${courseId}`)
+  }
+
+  const handleDelete = async (course) => {
+    const confirmed = window.confirm(
+      `Are you sure you want to delete "${course.title}"?`
+    )
+
+    if (!confirmed) return
+
+    try {
+      setDeletingId(course._id)
+      setMessage('')
+      setError('')
+
+      const response = await axiosInstance.delete(
+        `/instructor/courses/${course._id}`
+      )
+
+      setCourses(prev =>
+        prev.filter(item => item._id !== course._id)
+      )
+
+      setMessage(
+        response.data.message || 'Course deleted successfully'
+      )
+    } catch (err) {
+      setError(
+        err.response?.data?.message || 'Failed to delete course'
+      )
+    } finally {
+      setDeletingId(null)
+    }
+  }
 
   const filteredCourses = courses.filter(course => {
     const matchesSearch = (course.title || '')
@@ -72,6 +114,82 @@ function InstructorCourses() {
 
   return (
     <div className="instructor-courses-page">
+
+      <style>{`
+        .instructor-course-actions {
+          display: flex;
+          gap: 10px;
+          margin-top: 18px;
+          padding-top: 15px;
+          border-top: 1px solid rgba(128, 128, 128, 0.18);
+        }
+
+        .instructor-course-action-btn {
+          display: inline-flex;
+          align-items: center;
+          justify-content: center;
+          gap: 7px;
+          padding: 9px 15px;
+          border-radius: 9px;
+          font-size: 13px;
+          font-weight: 600;
+          cursor: pointer;
+          transition: all 0.2s ease;
+        }
+
+        .instructor-edit-btn {
+          flex: 1;
+          color: #7654d8;
+          background: rgba(118, 84, 216, 0.09);
+          border: 1px solid rgba(118, 84, 216, 0.2);
+        }
+
+        .instructor-edit-btn:hover {
+          background: #7654d8;
+          color: #fff;
+        }
+
+        .instructor-delete-btn {
+          color: #dc5050;
+          background: rgba(220, 80, 80, 0.08);
+          border: 1px solid rgba(220, 80, 80, 0.2);
+        }
+
+        .instructor-delete-btn:hover:not(:disabled) {
+          background: #dc5050;
+          color: #fff;
+        }
+
+        .instructor-delete-btn:disabled {
+          opacity: 0.5;
+          cursor: not-allowed;
+        }
+
+        .instructor-course-feedback {
+          margin: 12px 0;
+          font-size: 14px;
+          font-weight: 500;
+        }
+
+        .instructor-course-feedback.success {
+          color: #218b59;
+        }
+
+        .instructor-course-feedback.error {
+          color: #dc5050;
+        }
+
+        @media (max-width: 480px) {
+          .instructor-course-actions {
+            flex-wrap: wrap;
+          }
+
+          .instructor-course-action-btn {
+            padding: 9px 11px;
+          }
+        }
+      `}</style>
+
       <div className="instructor-courses-heading">
         <div>
           <span className="instructor-eyebrow">
@@ -89,6 +207,18 @@ function InstructorCourses() {
           Create New Course
         </button>
       </div>
+
+      {message && (
+        <p className="instructor-course-feedback success" role="status">
+          {message}
+        </p>
+      )}
+
+      {error && (
+        <p className="instructor-course-feedback error" role="alert">
+          {error}
+        </p>
+      )}
 
       <div className="instructor-course-overview">
         <div className="instructor-course-overview-card">
@@ -158,8 +288,6 @@ function InstructorCourses() {
 
       {loading ? (
         <p role="status">Loading courses...</p>
-      ) : error ? (
-        <p role="alert">{error}</p>
       ) : (
         <div className="instructor-course-grid">
           {filteredCourses.length > 0 ? (
@@ -207,6 +335,29 @@ function InstructorCourses() {
                       <BookOpen size={15} />
                       {course.level}
                     </span>
+                  </div>
+
+                  <div className="instructor-course-actions">
+                    <button
+                      type="button"
+                      className="instructor-course-action-btn instructor-edit-btn"
+                      onClick={() => handleEdit(course._id)}
+                    >
+                      <Pencil size={15} />
+                      Edit
+                    </button>
+
+                    <button
+                      type="button"
+                      className="instructor-course-action-btn instructor-delete-btn"
+                      onClick={() => handleDelete(course)}
+                      disabled={deletingId === course._id}
+                    >
+                      <Trash2 size={15} />
+                      {deletingId === course._id
+                        ? 'Deleting...'
+                        : 'Delete'}
+                    </button>
                   </div>
                 </div>
               </div>

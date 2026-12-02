@@ -88,6 +88,7 @@ function App() {
                 <Route path="dashboard" element={<InstructorDashboard />} />
                 <Route path="courses" element={<InstructorCourses />} />
                 <Route path="create-course" element={<CreateCourse />} />
+                <Route path="edit-course/:id" element={<CreateCourse />} />
                 <Route path="students" element={<InstructorStudents />} />
                 <Route path="quizzes" element={<InstructorQuizzes />} />
                 <Route path="create-quiz" element={<CreateQuiz />} />

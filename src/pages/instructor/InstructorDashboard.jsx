@@ -1,128 +1,151 @@
 
+import { useEffect, useState } from 'react'
+import { useNavigate } from 'react-router-dom'
 import {
   BookOpen,
   Users,
-  IndianRupee,
-  Star,
   Plus,
   ArrowUpRight,
   MoreHorizontal,
   Clock,
   GraduationCap,
-  TrendingUp
+  TrendingUp,
+  Star
 } from 'lucide-react'
 
+import axiosInstance from '../../api/axiosInstance'
+
 function InstructorDashboard() {
+  const navigate = useNavigate()
+
+  const [dashboardData, setDashboardData] = useState(null)
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState('')
+
+  // Fetch dashboard data from the backend
+  useEffect(() => {
+    const fetchDashboard = async () => {
+      try {
+        setLoading(true)
+        setError('')
+
+        const response = await axiosInstance.get(
+          '/instructor/dashboard-stats'
+        )
+
+        setDashboardData(response.data)
+      } catch (err) {
+        console.error('Instructor dashboard error:', err)
+
+        setError(
+          err.response?.data?.message ||
+          'Failed to load dashboard data.'
+        )
+      } finally {
+        setLoading(false)
+      }
+    }
+
+    fetchDashboard()
+  }, [])
+
+  // Format dates for display
+  const formatDate = (date) => {
+    if (!date) return ''
+
+    return new Date(date).toLocaleString('en-IN', {
+      day: 'numeric',
+      month: 'short',
+      hour: '2-digit',
+      minute: '2-digit'
+    })
+  }
+
+  // Generate student initials
+  const getInitials = (name) => {
+    if (!name) return 'ST'
+
+    return name
+      .split(' ')
+      .map((part) => part[0])
+      .join('')
+      .slice(0, 2)
+      .toUpperCase()
+  }
+
+  const getTimeAgo = (date) => {
+    if (!date) return ''
+
+    const seconds = Math.floor(
+      (Date.now() - new Date(date).getTime()) / 1000
+    )
+
+    if (seconds < 60) return 'Just now'
+
+    const minutes = Math.floor(seconds / 60)
+    if (minutes < 60) return `${minutes} minutes ago`
+
+    const hours = Math.floor(minutes / 60)
+    if (hours < 24) return `${hours} hours ago`
+
+    const days = Math.floor(hours / 24)
+    if (days === 1) return 'Yesterday'
+
+    return `${days} days ago`
+  }
+
+  if (loading) {
+    return (
+      <div className="instructor-dashboard">
+        <p>Loading instructor dashboard...</p>
+      </div>
+    )
+  }
+
+  if (error) {
+    return (
+      <div className="instructor-dashboard">
+        <p>{error}</p>
+        <button onClick={() => window.location.reload()}>
+          Try Again
+        </button>
+      </div>
+    )
+  }
+
+  const statsData = dashboardData?.stats || {}
+  const courses = dashboardData?.coursePerformance || []
+  const enrollments = dashboardData?.recentEnrollments || []
+  const activities = dashboardData?.recentActivity || []
+
   const stats = [
     {
       title: 'Total Courses',
-      value: '08',
-      change: '+2 this month',
+      value: statsData.totalCourses ?? 0,
+      change: 'Courses created',
       icon: BookOpen,
       color: 'purple'
     },
     {
       title: 'Total Students',
-      value: '1,248',
-      change: '+12.5% this month',
+      value: statsData.totalStudents ?? 0,
+      change: 'Unique enrolled students',
       icon: Users,
       color: 'blue'
     },
     {
-      title: 'Total Revenue',
-      value: '₹24,500',
-      change: '+8.2% this month',
-      icon: IndianRupee,
-      color: 'green'
-    },
-    {
-      title: 'Average Rating',
-      value: '4.8',
-      change: 'From 320 reviews',
-      icon: Star,
-      color: 'orange'
-    }
-  ]
-
-  const courses = [
-    {
-      title: 'Complete React.js Development',
-      category: 'Web Development',
-      students: 420,
-      progress: 85,
-      rating: 4.9,
-      color: 'purple'
-    },
-    {
-      title: 'JavaScript Fundamentals',
-      category: 'Programming',
-      students: 315,
-      progress: 68,
-      rating: 4.8,
-      color: 'blue'
-    },
-    {
-      title: 'UI/UX Design Essentials',
-      category: 'Design',
-      students: 280,
-      progress: 52,
-      rating: 4.7,
-      color: 'orange'
-    }
-  ]
-
-  const enrollments = [
-    {
-      name: 'Ananya Sharma',
-      course: 'Complete React.js Development',
-      date: 'Today, 10:30 AM',
-      initials: 'AS',
-      color: 'purple'
-    },
-    {
-      name: 'Rahul Menon',
-      course: 'JavaScript Fundamentals',
-      date: 'Today, 09:15 AM',
-      initials: 'RM',
-      color: 'blue'
-    },
-    {
-      name: 'Meera Nair',
-      course: 'UI/UX Design Essentials',
-      date: 'Yesterday',
-      initials: 'MN',
-      color: 'pink'
-    },
-    {
-      name: 'Arjun Das',
-      course: 'Complete React.js Development',
-      date: 'Yesterday',
-      initials: 'AD',
-      color: 'green'
-    }
-  ]
-
-  const activities = [
-    {
-      title: 'New student enrolled',
-      description: 'Ananya joined Complete React.js Development',
-      time: '10 minutes ago',
-      icon: Users,
-      color: 'blue'
-    },
-    {
-      title: 'New course review',
-      description: 'You received a 5-star review',
-      time: '2 hours ago',
-      icon: Star,
-      color: 'orange'
-    },
-    {
-      title: 'Quiz completed',
-      description: '35 students completed React Basics Quiz',
-      time: 'Yesterday',
+      title: 'Published Courses',
+      value: statsData.publishedCourses ?? 0,
+      change: 'Available to students',
       icon: GraduationCap,
-      color: 'purple'
+      color: 'green'
+    },
+    {
+      title: 'Pending Approval',
+      value: statsData.pendingCourses ?? 0,
+      change: 'Waiting for admin review',
+      icon: Clock,
+      color: 'orange'
     }
   ]
 
@@ -146,9 +169,7 @@ function InstructorDashboard() {
 
           <button
             className="instructor-create-btn"
-            onClick={() => {
-              window.location.href = '/instructor/create-course'
-            }}
+            onClick={() => navigate('/instructor/create-course')}
           >
             <Plus size={17} />
             Create New Course
@@ -177,7 +198,10 @@ function InstructorDashboard() {
                   <Icon size={20} />
                 </div>
 
-                <MoreHorizontal size={19} className="instructor-stat-more" />
+                <MoreHorizontal
+                  size={19}
+                  className="instructor-stat-more"
+                />
               </div>
 
               <p>{stat.title}</p>
@@ -204,61 +228,79 @@ function InstructorDashboard() {
 
           <button
             className="instructor-view-all"
-            onClick={() => {
-              window.location.href = '/instructor/courses'
-            }}
+            onClick={() => navigate('/instructor/courses')}
           >
             View all courses <ArrowUpRight size={15} />
           </button>
         </div>
 
         <div className="instructor-course-list">
-          {courses.map((course) => (
-            <article className="instructor-course-item" key={course.title}>
 
-              <div className={`instructor-course-symbol ${course.color}`}>
-                <BookOpen size={22} />
-              </div>
+          {courses.length === 0 ? (
+            <p>No courses created yet.</p>
+          ) : (
+            courses.map((course, index) => {
+              const colors = ['purple', 'blue', 'orange']
+              const color = colors[index % colors.length]
 
-              <div className="instructor-course-details">
-                <div className="instructor-course-title-row">
-                  <div>
-                    <h3>{course.title}</h3>
-                    <span>{course.category}</span>
+              return (
+                <article
+                  className="instructor-course-item"
+                  key={course._id}
+                >
+
+                  <div className={`instructor-course-symbol ${color}`}>
+                    <BookOpen size={22} />
                   </div>
 
-                  <button
-                    className="instructor-course-more"
-                    aria-label={`More options for ${course.title}`}
-                  >
-                    <MoreHorizontal size={20} />
-                  </button>
-                </div>
+                  <div className="instructor-course-details">
+                    <div className="instructor-course-title-row">
+                      <div>
+                        <h3>{course.title}</h3>
+                        <span>{course.category}</span>
+                      </div>
 
-                <div className="instructor-course-meta">
-                  <span>
-                    <Users size={14} /> {course.students} Students
-                  </span>
+                      <button
+                        className="instructor-course-more"
+                        aria-label={`More options for ${course.title}`}
+                      >
+                        <MoreHorizontal size={20} />
+                      </button>
+                    </div>
 
-                  <span>
-                    <Star size={14} /> {course.rating}
-                  </span>
-                </div>
+                    <div className="instructor-course-meta">
+                      <span>
+                        <Users size={14} />
+                        {course.totalStudents} Students
+                      </span>
 
-                <div className="instructor-course-progress-row">
-                  <div className="instructor-course-progress">
-                    <div
-                      className={course.color}
-                      style={{ width: `${course.progress}%` }}
-                    />
+                      <span>
+                        <BookOpen size={14} />
+                        {course.totalLessons} Lessons
+                      </span>
+                    </div>
+
+                    <div className="instructor-course-progress-row">
+                      <div className="instructor-course-progress">
+                        <div
+                          className={color}
+                          style={{
+                            width: `${course.averageCompletion}%`
+                          }}
+                        />
+                      </div>
+
+                      <span>
+                        {course.averageCompletion}% completion
+                      </span>
+                    </div>
                   </div>
 
-                  <span>{course.progress}% completion</span>
-                </div>
-              </div>
+                </article>
+              )
+            })
+          )}
 
-            </article>
-          ))}
         </div>
       </section>
 
@@ -274,31 +316,53 @@ function InstructorDashboard() {
               <p>Students who recently joined your courses.</p>
             </div>
 
-            <button className="instructor-small-view">
+            <button
+              className="instructor-small-view"
+              onClick={() => navigate('/instructor/students')}
+            >
               View all
             </button>
           </div>
 
           <div className="instructor-enrollment-list">
-            {enrollments.map((student) => (
-              <div className="instructor-enrollment-item" key={student.name}>
 
-                <div className={`instructor-student-avatar ${student.color}`}>
-                  {student.initials}
-                </div>
+            {enrollments.length === 0 ? (
+              <p>No enrollments yet.</p>
+            ) : (
+              enrollments.map((enrollment, index) => {
+                const colors = ['purple', 'blue', 'pink', 'green']
+                const color = colors[index % colors.length]
 
-                <div className="instructor-enrollment-info">
-                  <h4>{student.name}</h4>
-                  <p>{student.course}</p>
-                </div>
+                return (
+                  <div
+                    className="instructor-enrollment-item"
+                    key={enrollment._id}
+                  >
 
-                <span className="instructor-enrollment-date">
-                  <Clock size={12} />
-                  {student.date}
-                </span>
+                    <div className={`instructor-student-avatar ${color}`}>
+                      {getInitials(enrollment.student?.name)}
+                    </div>
 
-              </div>
-            ))}
+                    <div className="instructor-enrollment-info">
+                      <h4>
+                        {enrollment.student?.name || 'Student'}
+                      </h4>
+
+                      <p>
+                        {enrollment.course?.title || 'Course'}
+                      </p>
+                    </div>
+
+                    <span className="instructor-enrollment-date">
+                      <Clock size={12} />
+                      {formatDate(enrollment.createdAt)}
+                    </span>
+
+                  </div>
+                )
+              })
+            )}
+
           </div>
 
         </section>
@@ -314,25 +378,44 @@ function InstructorDashboard() {
           </div>
 
           <div className="instructor-activity-list">
-            {activities.map((activity) => {
-              const Icon = activity.icon
 
-              return (
-                <div className="instructor-activity-item" key={activity.title}>
+            {activities.length === 0 ? (
+              <p>No recent activity.</p>
+            ) : (
+              activities.map((activity, index) => {
+                const isEnrollment =
+                  activity.type === 'student_enrolled'
 
-                  <div className={`instructor-activity-icon ${activity.color}`}>
-                    <Icon size={17} />
+                const Icon = isEnrollment ? Users : BookOpen
+                const color = isEnrollment ? 'blue' : 'purple'
+
+                return (
+                  <div
+                    className="instructor-activity-item"
+                    key={`${activity.type}-${activity.date}-${index}`}
+                  >
+
+                    <div className={`instructor-activity-icon ${color}`}>
+                      <Icon size={17} />
+                    </div>
+
+                    <div className="instructor-activity-info">
+                      <h4>
+                        {isEnrollment
+                          ? 'New student enrolled'
+                          : 'New course created'}
+                      </h4>
+
+                      <p>{activity.message}</p>
+
+                      <span>{getTimeAgo(activity.date)}</span>
+                    </div>
+
                   </div>
+                )
+              })
+            )}
 
-                  <div className="instructor-activity-info">
-                    <h4>{activity.title}</h4>
-                    <p>{activity.description}</p>
-                    <span>{activity.time}</span>
-                  </div>
-
-                </div>
-              )
-            })}
           </div>
 
         </section>
