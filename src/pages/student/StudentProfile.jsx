@@ -1,3 +1,4 @@
+
 import { useEffect, useState } from 'react'
 import {
   UserRound,
@@ -22,10 +23,11 @@ const emptyProfile = {
   location: '',
   education: '',
   bio: '',
-  role: '',
+  role: 'student',
   createdAt: null
 }
 
+// Normalize backend user data
 function normalizeProfile(user) {
   return {
     name: user?.name || '',
@@ -40,27 +42,32 @@ function normalizeProfile(user) {
 }
 
 function StudentProfile() {
-  const { user: authUser } = useAuth()
+  const {
+    user: authUser,
+    refreshProfile
+  } = useAuth()
 
   const [profile, setProfile] = useState(emptyProfile)
   const [draft, setDraft] = useState(emptyProfile)
+
   const [isEditing, setIsEditing] = useState(false)
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
+
   const [error, setError] = useState('')
   const [success, setSuccess] = useState('')
 
+  // Fetch student profile
   useEffect(() => {
     let active = true
 
-    async function loadProfile() {
+    const loadProfile = async () => {
       try {
         const response = await axiosInstance.get('/profile')
-        const data = response.data
 
-        // Supports { user: {...} }, { profile: {...} },
-        // or a direct user object.
+        const data = response.data
         const user = data.user || data.profile || data
+
         const normalized = normalizeProfile(user)
 
         if (active) {
@@ -71,11 +78,13 @@ function StudentProfile() {
         if (active) {
           setError(
             err.response?.data?.message ||
-              'Unable to load your profile.'
+            'Unable to load your profile.'
           )
         }
       } finally {
-        if (active) setLoading(false)
+        if (active) {
+          setLoading(false)
+        }
       }
     }
 
@@ -86,6 +95,7 @@ function StudentProfile() {
     }
   }, [])
 
+  // Start editing
   const startEditing = () => {
     setDraft({ ...profile })
     setError('')
@@ -93,12 +103,15 @@ function StudentProfile() {
     setIsEditing(true)
   }
 
+  // Cancel editing
   const cancelEditing = () => {
     setDraft({ ...profile })
     setIsEditing(false)
     setError('')
+    setSuccess('')
   }
 
+  // Handle input changes
   const handleChange = (event) => {
     const { name, value } = event.target
 
@@ -108,6 +121,7 @@ function StudentProfile() {
     }))
   }
 
+  // Save profile
   const handleSave = async (event) => {
     event.preventDefault()
 
@@ -116,40 +130,71 @@ function StudentProfile() {
       return
     }
 
+    if (draft.bio.length > 500) {
+      setError('Bio cannot exceed 500 characters.')
+      return
+    }
+
     setSaving(true)
     setError('')
     setSuccess('')
 
     try {
+      // Send updated information to backend
       const response = await axiosInstance.patch('/profile', {
         name: draft.name.trim(),
-        phone: draft.phone,
-        location: draft.location,
-        education: draft.education,
-        bio: draft.bio
+        phone: draft.phone.trim(),
+        location: draft.location.trim(),
+        education: draft.education.trim(),
+        bio: draft.bio.trim()
       })
 
       const data = response.data
       const updatedUser = data.user || data.profile
 
-      const updatedProfile = updatedUser
-        ? normalizeProfile(updatedUser)
-        : { ...draft }
+      if (!updatedUser) {
+        throw new Error('Profile update response is invalid.')
+      }
+
+      // Update local profile immediately
+      const updatedProfile = normalizeProfile(updatedUser)
 
       setProfile(updatedProfile)
       setDraft(updatedProfile)
       setIsEditing(false)
       setSuccess('Profile updated successfully.')
+
+      // Synchronize the global AuthContext
+      // The profile is already saved, so a refresh failure
+      // should not incorrectly report that saving failed.
+      try {
+        const refreshedUser = await refreshProfile()
+
+        if (refreshedUser) {
+          const refreshedProfile = normalizeProfile(refreshedUser)
+
+          setProfile(refreshedProfile)
+          setDraft(refreshedProfile)
+        }
+      } catch (refreshError) {
+        console.error(
+          'Unable to refresh authentication profile:',
+          refreshError.response?.data || refreshError.message
+        )
+      }
+
     } catch (err) {
       setError(
         err.response?.data?.message ||
-          'Unable to save your profile.'
+        err.message ||
+        'Unable to save your profile.'
       )
     } finally {
       setSaving(false)
     }
   }
 
+  // Loading state
   if (loading) {
     return (
       <div className="student-profile-page">
@@ -158,6 +203,7 @@ function StudentProfile() {
     )
   }
 
+  // Profile loading error
   if (error && !profile.name && !isEditing) {
     return (
       <div className="student-profile-page">
@@ -166,7 +212,8 @@ function StudentProfile() {
     )
   }
 
-  const displayName = profile.name || authUser?.name || 'Student'
+  const displayName =
+    profile.name || authUser?.name || 'Student'
 
   const memberSince = profile.createdAt
     ? new Date(profile.createdAt).toLocaleDateString('en-IN', {
@@ -177,31 +224,43 @@ function StudentProfile() {
 
   return (
     <div className="student-profile-page">
+
+      {/* Page Heading */}
       <div className="profile-page-heading">
         <div>
           <p className="section-eyebrow">ACCOUNT SETTINGS</p>
           <h1>My Profile</h1>
-          <p>Manage your personal information and learning identity.</p>
+          <p>
+            Manage your personal information and learning identity.
+          </p>
         </div>
 
         <span className="profile-verified">
-          <ShieldCheck size={15} /> Student Account
+          <ShieldCheck size={15} />
+          Student Account
         </span>
       </div>
 
+      {/* Profile Cover */}
       <section className="profile-cover">
         <div className="profile-cover-pattern" />
 
         <div className="profile-cover-content">
+
           <div className="profile-main-avatar">
-            <span>{displayName.charAt(0).toUpperCase()}</span>
+            <span>
+              {displayName.charAt(0).toUpperCase()}
+            </span>
           </div>
 
           <div className="profile-cover-info">
             <h2>{displayName}</h2>
+
             <p>
-              <Mail size={14} /> {profile.email}
+              <Mail size={14} />
+              {profile.email}
             </p>
+
             <span>Student at SkillWeave</span>
           </div>
 
@@ -209,18 +268,25 @@ function StudentProfile() {
             <GraduationCap size={18} />
             <span>LEARNER</span>
           </div>
+
         </div>
       </section>
 
+      {/* Profile Content */}
       <div className="profile-body-grid">
+
+        {/* Personal Information */}
         <form
           className="profile-info-panel"
           onSubmit={handleSave}
         >
+
           <div className="profile-panel-heading">
             <div>
               <h2>Personal Information</h2>
-              <p>Keep your profile information up to date.</p>
+              <p>
+                Keep your profile information up to date.
+              </p>
             </div>
 
             {isEditing ? (
@@ -230,7 +296,8 @@ function StudentProfile() {
                 onClick={cancelEditing}
                 disabled={saving}
               >
-                <X size={15} /> Cancel
+                <X size={15} />
+                Cancel
               </button>
             ) : (
               <button
@@ -238,34 +305,60 @@ function StudentProfile() {
                 className="profile-edit-btn"
                 onClick={startEditing}
               >
-                <Edit3 size={15} /> Edit Profile
+                <Edit3 size={15} />
+                Edit Profile
               </button>
             )}
           </div>
 
-          {error && <p role="alert">{error}</p>}
-          {success && <p role="status">{success}</p>}
+          {/* Error Message */}
+          {error && (
+            <p role="alert" className="profile-error">
+              {error}
+            </p>
+          )}
+
+          {/* Success Message */}
+          {success && (
+            <p role="status" className="profile-success">
+              {success}
+            </p>
+          )}
 
           <div className="profile-fields-grid">
+
+            {/* Full Name */}
             <div className="profile-field">
-              <label htmlFor="profile-name">Full Name</label>
+              <label htmlFor="profile-name">
+                Full Name
+              </label>
+
               <div className="profile-input-wrap">
                 <UserRound size={16} />
+
                 <input
                   id="profile-name"
                   name="name"
+                  type="text"
                   value={draft.name}
                   onChange={handleChange}
-                  disabled={!isEditing}
+                  disabled={!isEditing || saving}
+                  placeholder="Enter your full name"
+                  maxLength={100}
                   required
                 />
               </div>
             </div>
 
+            {/* Email */}
             <div className="profile-field">
-              <label htmlFor="profile-email">Email Address</label>
+              <label htmlFor="profile-email">
+                Email Address
+              </label>
+
               <div className="profile-input-wrap">
                 <Mail size={16} />
+
                 <input
                   id="profile-email"
                   type="email"
@@ -275,10 +368,15 @@ function StudentProfile() {
               </div>
             </div>
 
+            {/* Phone */}
             <div className="profile-field">
-              <label htmlFor="profile-phone">Phone Number</label>
+              <label htmlFor="profile-phone">
+                Phone Number
+              </label>
+
               <div className="profile-input-wrap">
                 <Phone size={16} />
+
                 <input
                   id="profile-phone"
                   name="phone"
@@ -286,56 +384,81 @@ function StudentProfile() {
                   value={draft.phone}
                   onChange={handleChange}
                   placeholder="Add phone number"
-                  disabled={!isEditing}
+                  maxLength={20}
+                  disabled={!isEditing || saving}
                 />
               </div>
             </div>
 
+            {/* Location */}
             <div className="profile-field">
-              <label htmlFor="profile-location">Location</label>
+              <label htmlFor="profile-location">
+                Location
+              </label>
+
               <div className="profile-input-wrap">
                 <MapPin size={16} />
+
                 <input
                   id="profile-location"
                   name="location"
                   value={draft.location}
                   onChange={handleChange}
                   placeholder="Add location"
-                  disabled={!isEditing}
+                  maxLength={100}
+                  disabled={!isEditing || saving}
                 />
               </div>
             </div>
 
+            {/* Education */}
             <div className="profile-field full-width">
-              <label htmlFor="profile-education">Education</label>
+              <label htmlFor="profile-education">
+                Education
+              </label>
+
               <div className="profile-input-wrap">
                 <GraduationCap size={16} />
+
                 <input
                   id="profile-education"
                   name="education"
                   value={draft.education}
                   onChange={handleChange}
-                  placeholder="Add education"
-                  disabled={!isEditing}
+                  placeholder="Add your education"
+                  maxLength={150}
+                  disabled={!isEditing || saving}
                 />
               </div>
             </div>
 
+            {/* Bio */}
             <div className="profile-field full-width">
-              <label htmlFor="profile-bio">About Me</label>
+              <label htmlFor="profile-bio">
+                About Me
+              </label>
+
               <textarea
                 id="profile-bio"
                 name="bio"
                 value={draft.bio}
                 onChange={handleChange}
-                disabled={!isEditing}
+                disabled={!isEditing || saving}
                 rows={4}
                 maxLength={500}
                 placeholder="Write something about yourself"
               />
+
+              {isEditing && (
+                <small>
+                  {draft.bio.length}/500 characters
+                </small>
+              )}
             </div>
+
           </div>
 
+          {/* Save Button */}
           {isEditing && (
             <div className="profile-save-area">
               <button
@@ -348,10 +471,14 @@ function StudentProfile() {
               </button>
             </div>
           )}
+
         </form>
 
+        {/* Account Information */}
         <aside className="profile-side-column">
+
           <section className="profile-info-panel profile-account-panel">
+
             <h2>Account Information</h2>
 
             <div>
@@ -365,8 +492,11 @@ function StudentProfile() {
               <span>Account type</span>
               <strong>{profile.role}</strong>
             </div>
+
           </section>
+
         </aside>
+
       </div>
     </div>
   )

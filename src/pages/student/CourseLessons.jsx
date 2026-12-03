@@ -142,6 +142,8 @@ function CourseLessons() {
   }, [courseId])
 
   // Automatically record learning activity
+
+  // Automatically record learning activity
   useEffect(() => {
     if (!activeLesson?._id) return
 
@@ -159,11 +161,15 @@ function CourseLessons() {
       requestInProgress = true
 
       try {
-        await axiosInstance.post('/student/activity/record')
+        const response = await axiosInstance.post(
+          '/student/activity/record'
+        )
+
+        console.log('Activity response:', response.data)
       } catch (err) {
         console.error(
           'Unable to record learning activity:',
-          err.response?.data?.message || err.message
+          err.response?.data || err.message
         )
       } finally {
         requestInProgress = false
@@ -173,6 +179,10 @@ function CourseLessons() {
     const startTracking = () => {
       if (timer !== null) return
 
+      // Record immediately when the lesson becomes active
+      recordActivity()
+
+      // Continue recording once every minute
       timer = window.setInterval(recordActivity, 60000)
     }
 
@@ -207,6 +217,7 @@ function CourseLessons() {
       )
     }
   }, [activeLesson?._id])
+
 
   const lessons = [...(course?.lessons || [])]
     .sort((a, b) => a.order - b.order)

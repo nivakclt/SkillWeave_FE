@@ -1,3 +1,4 @@
+
 import { useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
 import axiosInstance from '../../api/axiosInstance'
@@ -25,65 +26,70 @@ function ExploreCourses() {
   const [enrollMessage, setEnrollMessage] = useState('')
   const [enrollError, setEnrollError] = useState('')
 
-  // Fetch published courses and the student's enrollments
+  // Fetch published courses and student enrollments
+  const fetchData = async () => {
+    try {
+      setLoading(true)
+      setError('')
+
+      const [coursesResponse, enrollmentsResponse] =
+        await Promise.all([
+          axiosInstance.get('/student/published-courses'),
+          axiosInstance.get('/student/my-enrollments')
+        ])
+
+      setCourses(coursesResponse.data.courses || [])
+
+      const enrollments =
+        enrollmentsResponse.data.enrollments || []
+
+      setEnrolledIds(
+        enrollments
+          .map(item => {
+            const course = item.course
+
+            if (course && typeof course === 'object') {
+              return String(course._id || '')
+            }
+
+            return String(course || '')
+          })
+          .filter(Boolean)
+      )
+    } catch (err) {
+      console.error('Explore courses error:', err)
+
+      setError(
+        err.response?.data?.message ||
+        'Failed to load courses. Please try again.'
+      )
+    } finally {
+      setLoading(false)
+    }
+  }
+
   useEffect(() => {
-    let active = true
-
-    const fetchData = async () => {
-      try {
-        const [coursesResponse, enrollmentsResponse] =
-          await Promise.all([
-            axiosInstance.get('/student/published-courses'),
-            axiosInstance.get('/student/my-enrollments')
-          ])
-
-        if (!active) return
-
-        setCourses(coursesResponse.data.courses || [])
-
-        const enrollments =
-          enrollmentsResponse.data.enrollments || []
-
-        setEnrolledIds(
-          enrollments
-            .filter(item => item.course?._id)
-            .map(item => item.course._id)
-        )
-      } catch (err) {
-        if (active) {
-          setError(
-            err.response?.data?.message ||
-              'Failed to load courses'
-          )
-        }
-      } finally {
-        if (active) setLoading(false)
-      }
-    }
-
     fetchData()
-
-    return () => {
-      active = false
-    }
   }, [])
 
-  // Close the course details modal with Escape
+  // Handle modal Escape key and body scrolling
   useEffect(() => {
     if (!selectedCourse) return
 
     const handleEscape = (event) => {
-      if (event.key === 'Escape') {
+      if (event.key === 'Escape' && !enrolling) {
         setSelectedCourse(null)
       }
     }
 
+    document.body.style.overflow = 'hidden'
     window.addEventListener('keydown', handleEscape)
 
     return () => {
+      document.body.style.overflow = ''
       window.removeEventListener('keydown', handleEscape)
     }
-  }, [selectedCourse])
+  }, [selectedCourse, enrolling])
 
   const openCourse = (course) => {
     setSelectedCourse(course)
@@ -94,13 +100,18 @@ function ExploreCourses() {
   const closeCourse = () => {
     if (!enrolling) {
       setSelectedCourse(null)
+      setEnrollMessage('')
+      setEnrollError('')
     }
   }
 
+  // Enroll student in selected course
   const handleEnroll = async () => {
     if (!selectedCourse || enrolling) return
 
-    const courseId = selectedCourse._id
+    const courseId = String(selectedCourse._id)
+
+    if (enrolledIds.includes(courseId)) return
 
     setEnrolling(true)
     setEnrollMessage('')
@@ -111,30 +122,44 @@ function ExploreCourses() {
         `/student/enroll/${courseId}`
       )
 
-      setEnrolledIds(previous => [
-        ...new Set([...previous, courseId])
-      ])
+      setEnrolledIds(previous =>
+        [...new Set([...previous, courseId])]
+      )
 
       setEnrollMessage(
-        response.data.message || 'Enrolled successfully'
+        response.data.message || 'Enrolled successfully!'
       )
     } catch (err) {
-      setEnrollError(
-        err.response?.data?.message || 'Enrollment failed'
-      )
+      const status = err.response?.status
 
-      if (err.response?.status === 409) {
-        setEnrolledIds(previous => [
-          ...new Set([...previous, courseId])
-        ])
+      if (status === 409) {
+        setEnrolledIds(previous =>
+          [...new Set([...previous, courseId])]
+        )
+
+        setEnrollError(
+          err.response?.data?.message ||
+          'You are already enrolled in this course.'
+        )
+      } else {
+        setEnrollError(
+          err.response?.data?.message ||
+          'Enrollment failed. Please try again.'
+        )
       }
     } finally {
       setEnrolling(false)
     }
   }
 
+  // Generate image URL
   const getThumbnailUrl = (thumbnail) => {
-    if (!thumbnail) return ''
+    if (
+      !thumbnail ||
+      typeof thumbnail !== 'string'
+    ) {
+      return ''
+    }
 
     if (
       thumbnail.startsWith('http://') ||
@@ -147,21 +172,29 @@ function ExploreCourses() {
       axiosInstance.defaults.baseURL ||
       'http://localhost:3000'
 
-    const origin = new URL(
-      apiUrl,
-      window.location.origin
-    ).origin
+    try {
+      const origin = new URL(
+        apiUrl,
+        window.location.origin
+      ).origin
 
-    return `${origin}/${thumbnail.replace(/^\/+/, '')}`
+      return `${origin}/${thumbnail.replace(/^\/+/, '')}`
+    } catch {
+      return ''
+    }
   }
 
+  // Create category list
   const categories = [
     'All',
     ...new Set(
-      courses.map(course => course.category).filter(Boolean)
+      courses
+        .map(course => course.category)
+        .filter(Boolean)
     )
   ]
 
+  // Filter courses
   const filteredCourses = courses.filter(course => {
     const search = searchTerm.trim().toLowerCase()
 
@@ -176,8 +209,14 @@ function ExploreCourses() {
     return matchesSearch && matchesCategory
   })
 
+  const selectedThumbnail = selectedCourse
+    ? getThumbnailUrl(selectedCourse.thumbnail)
+    : ''
+
   return (
     <div className="explore-page">
+
+      {/* Page Header */}
       <div className="explore-heading">
         <div>
           <p className="section-eyebrow">
@@ -201,6 +240,7 @@ function ExploreCourses() {
         </div>
       </div>
 
+      {/* Banner */}
       <div className="explore-banner">
         <div>
           <span>YOUR NEXT SKILL STARTS HERE</span>
@@ -221,6 +261,7 @@ function ExploreCourses() {
         </div>
       </div>
 
+      {/* Search */}
       <div className="explore-toolbar">
         <div className="explore-search">
           <Search size={18} />
@@ -234,6 +275,7 @@ function ExploreCourses() {
         </div>
       </div>
 
+      {/* Categories */}
       <div className="explore-categories">
         {categories.map(category => (
           <button
@@ -251,6 +293,7 @@ function ExploreCourses() {
         ))}
       </div>
 
+      {/* Results */}
       <div className="explore-results-heading">
         <div>
           <h2>Available Courses</h2>
@@ -260,143 +303,165 @@ function ExploreCourses() {
         <span>{filteredCourses.length} courses found</span>
       </div>
 
-      {loading && <p>Loading courses...</p>}
+      {loading && (
+        <div className="explore-loading">
+          <p>Loading courses...</p>
+        </div>
+      )}
 
-      {error && (
-        <p style={{ color: '#dc2626' }}>{error}</p>
+      {error && !loading && (
+        <div className="explore-error">
+          <p>{error}</p>
+
+          <button type="button" onClick={fetchData}>
+            Try Again
+          </button>
+        </div>
       )}
 
       {!loading && !error && (
         <>
           <div className="explore-grid">
-            {filteredCourses.map(course => (
-              <article
-                className="explore-card"
-                key={course._id}
-                onClick={() => openCourse(course)}
-                onKeyDown={e => {
-                  if (e.key === 'Enter' || e.key === ' ') {
-                    e.preventDefault()
-                    openCourse(course)
-                  }
-                }}
-                tabIndex={0}
-                role="button"
-                aria-label={`View ${course.title}`}
-                style={{ cursor: 'pointer' }}
-              >
-                <div className="explore-card-image">
-                  {course.thumbnail ? (
-                    <img
-                      src={getThumbnailUrl(course.thumbnail)}
-                      alt={course.title}
-                    />
-                  ) : (
-                    <div className="explore-image-placeholder">
-                      <BookOpen size={42} />
-                    </div>
-                  )}
+            {filteredCourses.map(course => {
+              const thumbnailUrl = getThumbnailUrl(course.thumbnail)
+              const isEnrolled = enrolledIds.includes(
+                String(course._id)
+              )
 
-                  <span>{course.category}</span>
-                </div>
+              return (
+                <article
+                  className="explore-card"
+                  key={course._id}
+                  onClick={() => openCourse(course)}
+                  onKeyDown={e => {
+                    if (
+                      e.key === 'Enter' ||
+                      e.key === ' '
+                    ) {
+                      e.preventDefault()
+                      openCourse(course)
+                    }
+                  }}
+                  tabIndex={0}
+                  role="button"
+                  aria-label={`View ${course.title || 'course'}`}
+                >
+                  <div className="explore-card-image">
+                    {thumbnailUrl ? (
+                      <img
+                        src={thumbnailUrl}
+                        alt={course.title || 'Course thumbnail'}
+                        onError={e => {
+                          e.currentTarget.style.display = 'none'
+                        }}
+                      />
+                    ) : (
+                      <div className="explore-image-placeholder">
+                        <BookOpen size={42} />
+                      </div>
+                    )}
 
-                <div className="explore-card-content">
-                  <h3>{course.title}</h3>
-
-                  <p className="explore-instructor">
-                    By {course.instructor?.name || 'Instructor'}
-                  </p>
-
-                  <div className="explore-card-meta">
                     <span>
-                      <BookOpen size={14} />
-                      {course.level || 'Not specified'}
+                      {course.category || 'General'}
                     </span>
                   </div>
 
-                  <div className="explore-card-footer">
-                    <div>
-                      <strong>
-                        {enrolledIds.includes(course._id)
-                          ? 'Enrolled'
-                          : 'Published'}
-                      </strong>
+                  <div className="explore-card-content">
+                    <h3>
+                      {course.title || 'Untitled Course'}
+                    </h3>
 
-                      <span>{course.category}</span>
+                    <p className="explore-instructor">
+                      By {course.instructor?.name || 'Instructor'}
+                    </p>
+
+                    <div className="explore-card-meta">
+                      <span>
+                        <BookOpen size={14} />
+                        {course.level || 'Not specified'}
+                      </span>
                     </div>
 
-                    <ArrowUpRight size={18} />
+                    <div className="explore-card-footer">
+                      <div>
+                        <strong>
+                          {isEnrolled ? 'Enrolled' : 'Published'}
+                        </strong>
+
+                        <span>
+                          {course.category || 'General'}
+                        </span>
+                      </div>
+
+                      <ArrowUpRight size={18} />
+                    </div>
                   </div>
-                </div>
-              </article>
-            ))}
+                </article>
+              )
+            })}
           </div>
 
           {filteredCourses.length === 0 && (
             <div className="explore-empty">
               <Search size={35} />
-              <h3>No courses found</h3>
-              <p>Try another search term or category.</p>
+
+              <h3>
+                {courses.length === 0
+                  ? 'No published courses available'
+                  : 'No courses found'}
+              </h3>
+
+              <p>
+                {courses.length === 0
+                  ? 'Published courses will appear here when instructors add them.'
+                  : 'Try another search term or category.'}
+              </p>
             </div>
           )}
         </>
       )}
 
+      {/* Course Details Modal */}
       {selectedCourse &&
         createPortal(
           <div
             className="explore-detail-overlay"
             onClick={closeCourse}
-            style={{
-              position: 'fixed',
-              inset: 0,
-              zIndex: 9999,
-              display: 'grid',
-              placeItems: 'center',
-              padding: 20,
-              background: 'rgba(15, 23, 42, 0.65)'
-            }}
+            role="presentation"
           >
             <section
               className="explore-detail"
               role="dialog"
               aria-modal="true"
-              aria-label={selectedCourse.title}
+              aria-labelledby="explore-detail-title"
               onClick={e => e.stopPropagation()}
-              style={{
-                position: 'relative',
-                width: 'min(100%, 600px)',
-                maxHeight: '85vh',
-                overflowY: 'auto',
-                padding: 28,
-                borderRadius: 16,
-                background: '#fff',
-                color: '#172033',
-                boxSizing: 'border-box'
-              }}
             >
               <button
                 type="button"
+                className="explore-detail-close"
                 onClick={closeCourse}
                 disabled={enrolling}
                 aria-label="Close course details"
-                style={{
-                  position: 'absolute',
-                  top: 16,
-                  right: 16,
-                  border: 0,
-                  background: 'transparent',
-                  cursor: 'pointer'
-                }}
               >
                 <X size={22} />
               </button>
 
-              <h2 style={{ paddingRight: 30 }}>
+              {selectedThumbnail && (
+                <img
+                  src={selectedThumbnail}
+                  alt={selectedCourse.title || 'Course thumbnail'}
+                  className="explore-detail-thumbnail"
+                  onError={e => {
+                    e.currentTarget.style.display = 'none'
+                  }}
+                />
+              )}
+
+              <h2 id="explore-detail-title">
                 {selectedCourse.title}
               </h2>
 
-              <p>
+              <p className="explore-detail-instructor">
                 By {selectedCourse.instructor?.name || 'Instructor'}
               </p>
 
@@ -404,14 +469,19 @@ function ExploreCourses() {
                 <h3>{selectedCourse.subtitle}</h3>
               )}
 
-              <p>{selectedCourse.description}</p>
-
               <p>
-                <strong>Category:</strong> {selectedCourse.category}
+                {selectedCourse.description ||
+                  'No course description available.'}
               </p>
 
               <p>
-                <strong>Level:</strong> {selectedCourse.level}
+                <strong>Category:</strong>{' '}
+                {selectedCourse.category || 'General'}
+              </p>
+
+              <p>
+                <strong>Level:</strong>{' '}
+                {selectedCourse.level || 'Not specified'}
               </p>
 
               {selectedCourse.objectives?.length > 0 && (
@@ -420,7 +490,9 @@ function ExploreCourses() {
 
                   <ul>
                     {selectedCourse.objectives.map((objective, index) => (
-                      <li key={index}>{objective}</li>
+                      <li key={`${index}-${objective}`}>
+                        {objective}
+                      </li>
                     ))}
                   </ul>
                 </>
@@ -432,7 +504,9 @@ function ExploreCourses() {
 
                   <ul>
                     {selectedCourse.requirements.map((requirement, index) => (
-                      <li key={index}>{requirement}</li>
+                      <li key={`${index}-${requirement}`}>
+                        {requirement}
+                      </li>
                     ))}
                   </ul>
                 </>
@@ -440,36 +514,28 @@ function ExploreCourses() {
 
               <button
                 type="button"
+                className="explore-enroll-btn"
                 disabled={
                   enrolling ||
-                  enrolledIds.includes(selectedCourse._id)
+                  enrolledIds.includes(String(selectedCourse._id))
                 }
                 onClick={handleEnroll}
-                style={{
-                  marginTop: 16,
-                  padding: '12px 22px',
-                  border: 0,
-                  borderRadius: 8,
-                  background: '#315bd8',
-                  color: '#fff',
-                  cursor: enrolling ? 'wait' : 'pointer'
-                }}
               >
                 {enrolling
                   ? 'Enrolling...'
-                  : enrolledIds.includes(selectedCourse._id)
-                    ? 'Enrolled'
+                  : enrolledIds.includes(String(selectedCourse._id))
+                    ? 'Already Enrolled'
                     : 'Enroll Now'}
               </button>
 
               {enrollMessage && (
-                <p style={{ color: '#15803d' }}>
+                <p className="explore-enroll-success">
                   {enrollMessage}
                 </p>
               )}
 
               {enrollError && (
-                <p style={{ color: '#dc2626' }}>
+                <p className="explore-enroll-error">
                   {enrollError}
                 </p>
               )}

@@ -1,54 +1,72 @@
+
 import {
   BookOpen,
   Search,
   Clock3,
   Image as ImageIcon
 } from 'lucide-react'
+
 import { useNavigate } from 'react-router-dom'
 import { useEffect, useState } from 'react'
 import axiosInstance from '../../api/axiosInstance'
 
 function MyCourses() {
+  const navigate = useNavigate()
+
   const [courses, setCourses] = useState([])
   const [activeFilter, setActiveFilter] = useState('All Courses')
   const [search, setSearch] = useState('')
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
-const navigate = useNavigate()
-  const filters = [
-    'All Courses',
-    'Published',
-  ]
 
+  const filters = ['All Courses', 'Published']
+
+  // Fetch enrolled courses from backend
   useEffect(() => {
+    let isMounted = true
+
     const fetchCourses = async () => {
       try {
+        setLoading(true)
+        setError('')
+
         const response = await axiosInstance.get(
-  '/student/my-enrollments'
-)
+          '/student/my-enrollments'
+        )
 
-const enrollments = response.data.enrollments || []
+        const enrollments = response.data.enrollments || []
 
-setCourses(
-  enrollments
-    .map(enrollment => enrollment.course)
-    .filter(Boolean)
-)
+        const enrolledCourses = enrollments
+          .map((enrollment) => enrollment.course)
+          .filter(Boolean)
+
+        if (isMounted) {
+          setCourses(enrolledCourses)
+        }
       } catch (err) {
         console.error('Course fetch error:', err)
 
-        setError(
-          err.response?.data?.message ||
-          'Unable to load courses'
-        )
+        if (isMounted) {
+          setError(
+            err.response?.data?.message ||
+            'Unable to load your courses. Please try again.'
+          )
+        }
       } finally {
-        setLoading(false)
+        if (isMounted) {
+          setLoading(false)
+        }
       }
     }
 
     fetchCourses()
+
+    return () => {
+      isMounted = false
+    }
   }, [])
 
+  // Generate thumbnail URL
   const getThumbnailUrl = (thumbnail) => {
     if (!thumbnail || typeof thumbnail !== 'string') {
       return ''
@@ -64,6 +82,7 @@ setCourses(
     return `http://localhost:3000/${thumbnail.replace(/^\/+/, '')}`
   }
 
+  // Filter courses by status and search text
   const filteredCourses = courses.filter((course) => {
     const status = String(course.status || '').toLowerCase()
 
@@ -81,15 +100,33 @@ setCourses(
   })
 
   if (loading) {
-    return <p>Loading courses...</p>
+    return (
+      <div className="courses-loading">
+        <BookOpen size={28} />
+        <p>Loading your courses...</p>
+      </div>
+    )
   }
 
   if (error) {
-    return <p className="course-error">{error}</p>
+    return (
+      <div className="course-error">
+        <p>{error}</p>
+
+        <button
+          type="button"
+          onClick={() => window.location.reload()}
+        >
+          Try Again
+        </button>
+      </div>
+    )
   }
 
   return (
     <div className="my-courses-page">
+
+      {/* Page Header */}
       <div className="my-courses-header">
         <div>
           <p className="section-eyebrow">
@@ -97,7 +134,10 @@ setCourses(
           </p>
 
           <h1>My Courses</h1>
-          <p>Continue learning in your enrolled courses.</p>
+
+          <p>
+            Continue learning in your enrolled courses.
+          </p>
         </div>
 
         <div className="my-courses-count">
@@ -107,12 +147,15 @@ setCourses(
             <strong>
               {String(courses.length).padStart(2, '0')}
             </strong>
-            <span>Created courses</span>
+
+            <span>Enrolled courses</span>
           </div>
         </div>
       </div>
 
+      {/* Filters and Search */}
       <div className="courses-toolbar">
+
         <div className="courses-filters">
           {filters.map((filter) => (
             <button
@@ -140,9 +183,12 @@ setCourses(
             onChange={(e) => setSearch(e.target.value)}
           />
         </div>
+
       </div>
 
+      {/* Course Grid */}
       <div className="my-courses-grid">
+
         {filteredCourses.map((course) => {
           const thumbnailUrl = getThumbnailUrl(course.thumbnail)
 
@@ -151,12 +197,18 @@ setCourses(
               className="my-course-card"
               key={course._id}
             >
+
+              {/* Course Image */}
               <div className="my-course-image">
+
                 {thumbnailUrl ? (
                   <img
                     src={thumbnailUrl}
                     alt={course.title || 'Course thumbnail'}
                     className="my-course-thumbnail"
+                    onError={(e) => {
+                      e.currentTarget.style.display = 'none'
+                    }}
                   />
                 ) : (
                   <ImageIcon size={40} />
@@ -164,27 +216,31 @@ setCourses(
 
                 <span
                   className={`my-course-status ${
-                    course.status === 'published'
+                    String(course.status).toLowerCase() === 'published'
                       ? 'completed'
                       : ''
                   }`}
                 >
                   {course.status || 'Draft'}
                 </span>
+
               </div>
 
+              {/* Course Details */}
               <div className="my-course-content">
+
                 <span className="my-course-category">
                   {course.category || 'Uncategorized'}
                 </span>
 
-                <h3>{course.title}</h3>
+                <h3>{course.title || 'Untitled Course'}</h3>
 
                 <p className="my-course-instructor">
-                  {course.subtitle || 'No subtitle'}
+                  {course.subtitle || 'No subtitle available'}
                 </p>
 
                 <div className="my-course-meta">
+
                   <span>
                     <BookOpen size={14} />
                     {course.level || 'Not specified'}
@@ -194,31 +250,56 @@ setCourses(
                     <Clock3 size={14} />
                     {course.status || 'Draft'}
                   </span>
+
                 </div>
 
                 <button
-  type="button"
-  className="my-course-action"
-  onClick={() =>
-    navigate(`/student/courses/${course._id}`)
-  }
->
-  <BookOpen size={15} />
-  urse
-</button>
+                  type="button"
+                  className="my-course-action"
+                  onClick={() =>
+                    navigate(`/student/courses/${course._id}`)
+                  }
+                >
+                  <BookOpen size={15} />
+                  Continue Learning
+                </button>
+
               </div>
+
             </article>
           )
         })}
+
       </div>
 
+      {/* Empty State */}
       {filteredCourses.length === 0 && (
         <div className="empty-courses">
           <BookOpen size={35} />
-          <h3>No courses found</h3>
-          <p>No courses match your current search or filter.</p>
+
+          <h3>
+            {courses.length === 0
+              ? 'No enrolled courses yet'
+              : 'No courses found'}
+          </h3>
+
+          <p>
+            {courses.length === 0
+              ? 'Explore courses and enroll to start learning.'
+              : 'No courses match your current search or filter.'}
+          </p>
+
+          {courses.length === 0 && (
+            <button
+              type="button"
+              onClick={() => navigate('/student/browse')}
+            >
+              Explore Courses
+            </button>
+          )}
         </div>
       )}
+
     </div>
   )
 }
