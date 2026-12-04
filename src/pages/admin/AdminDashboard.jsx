@@ -1,47 +1,22 @@
-import { useState, useEffect } from 'react'
-import { Link, NavLink, useNavigate } from 'react-router-dom'
-import { useAuth } from '../../context/AuthContext'
-import axiosInstance from '../../api/axiosInstance'
 
+import { useState, useEffect } from 'react'
+import { Link } from 'react-router-dom'
 import {
-  LayoutDashboard,
   Users,
   GraduationCap,
   BookOpen,
   ClipboardCheck,
-  ShieldCheck,
-  LogOut,
-  Menu,
   X,
   ArrowUpRight
 } from 'lucide-react'
 
-const navItems = [
-  {
-    label: 'Dashboard',
-    path: '/admin/dashboard',
-    icon: LayoutDashboard
-  },
-  {
-    label: 'Instructor Applications',
-    path: '/admin/instructor-applications',
-    icon: ClipboardCheck
-  },
-  {
-    label: 'Course Approvals',
-    path: '/admin/courses',
-    icon: BookOpen
-  }
-]
+import axiosInstance from '../../api/axiosInstance'
 
 function AdminDashboard() {
-  const [menuOpen, setMenuOpen] = useState(false)
   const [dashboardStats, setDashboardStats] = useState(null)
   const [statsError, setStatsError] = useState('')
 
-  const navigate = useNavigate()
-  const { logout } = useAuth()
-
+  // Fetch dashboard statistics from backend
   useEffect(() => {
     const fetchDashboardStats = async () => {
       try {
@@ -50,7 +25,7 @@ function AdminDashboard() {
       } catch (error) {
         setStatsError(
           error.response?.data?.message ||
-            'Failed to load dashboard statistics'
+          'Failed to load dashboard statistics'
         )
       }
     }
@@ -58,6 +33,7 @@ function AdminDashboard() {
     fetchDashboardStats()
   }, [])
 
+  // Dashboard statistic cards
   const stats = [
     {
       label: 'Total Users',
@@ -65,62 +41,79 @@ function AdminDashboard() {
       icon: Users
     },
     {
-      label: 'Instructors',
-      value: dashboardStats?.totalInstructors ?? '—',
+      label: 'Total Students',
+      value: dashboardStats?.totalStudents ?? '—',
       icon: GraduationCap
     },
     {
-      label: 'Courses',
+      label: 'Instructors',
+      value: dashboardStats?.totalInstructors ?? '—',
+      icon: Users
+    },
+    {
+      label: 'Total Courses',
       value: dashboardStats?.totalCourses ?? '—',
+      icon: BookOpen
+    },
+    {
+      label: 'Published Courses',
+      value: dashboardStats?.publishedCourses ?? '—',
       icon: BookOpen
     },
     {
       label: 'Pending Courses',
       value: dashboardStats?.pendingCourses ?? '—',
       icon: ClipboardCheck
+    },
+    {
+      label: 'Draft Courses',
+      value: dashboardStats?.draftCourses ?? '—',
+      icon: ClipboardCheck
+    },
+    {
+      label: 'Rejected Courses',
+      value: dashboardStats?.rejectedCourses ?? '—',
+      icon: X
+    },
+    {
+      label: 'Pending Instructor Applications',
+      value: dashboardStats?.pendingInstructorApplications ?? '—',
+      icon: GraduationCap
     }
   ]
 
-  const handleLogout = () => {
-    if (typeof logout === 'function') {
-      logout()
-    } else {
-      localStorage.removeItem('token')
-      localStorage.removeItem('user')
+  // Course status analytics
+  const courseBreakdown = [
+    {
+      label: 'Published',
+      value: dashboardStats?.publishedCourses ?? 0,
+      color: '#16a34a'
+    },
+    {
+      label: 'Pending',
+      value: dashboardStats?.pendingCourses ?? 0,
+      color: '#d97706'
+    },
+    {
+      label: 'Draft',
+      value: dashboardStats?.draftCourses ?? 0,
+      color: '#64748b'
+    },
+    {
+      label: 'Rejected',
+      value: dashboardStats?.rejectedCourses ?? 0,
+      color: '#dc2626'
     }
+  ]
 
-    navigate('/login', { replace: true })
-  }
+  const totalCourses = dashboardStats?.totalCourses ?? 0
 
   return (
-    <div style={s.shell}>
+    <div style={s.dashboard}>
       <style>{`
-        @media (max-width: 900px) {
+        @media (max-width: 1100px) {
           .admin-stats {
             grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
-          }
-        }
-
-        @media (max-width: 768px) {
-          .admin-sidebar {
-            transform: translateX(-100%);
-            transition: transform 0.25s ease;
-          }
-
-          .admin-sidebar.open {
-            transform: translateX(0);
-          }
-
-          .admin-main {
-            margin-left: 0 !important;
-          }
-
-          .admin-menu-button {
-            display: inline-flex !important;
-          }
-
-          .admin-content {
-            padding: 20px !important;
           }
         }
 
@@ -128,273 +121,165 @@ function AdminDashboard() {
           .admin-stats {
             grid-template-columns: 1fr !important;
           }
+
+          .admin-welcome-title {
+            font-size: 26px !important;
+          }
         }
       `}</style>
 
-      {menuOpen && (
-        <div
-          style={s.overlay}
-          onClick={() => setMenuOpen(false)}
-        />
-      )}
+      {/* Dashboard content */}
+      <div style={s.content}>
 
-      <aside
-        className={`admin-sidebar ${menuOpen ? 'open' : ''}`}
-        style={s.sidebar}
-      >
-        <div style={s.brand}>
-          <ShieldCheck size={28} />
-          <div>
-            <h2 style={s.brandTitle}>SkillWeave</h2>
-            <span style={s.brandCaption}>Admin Portal</span>
-          </div>
-        </div>
+        {/* Welcome section */}
+        <section style={s.welcome}>
+          <h1
+            className="admin-welcome-title"
+            style={s.welcomeTitle}
+          >
+            Welcome, Admin
+          </h1>
 
-        <nav style={s.nav}>
-          {navItems.map(({ label, path, icon: Icon }) => (
-            <NavLink
-              key={path}
-              to={path}
-              onClick={() => setMenuOpen(false)}
-              style={({ isActive }) => ({
-                ...s.navLink,
-                ...(isActive ? s.activeLink : {})
-              })}
-            >
-              <Icon size={19} />
-              <span>{label}</span>
-            </NavLink>
+          <p style={s.welcomeText}>
+            Manage instructor applications, course approvals and
+            platform activity.
+          </p>
+        </section>
+
+        {/* Error message */}
+        {statsError && (
+          <p style={s.error}>{statsError}</p>
+        )}
+
+        {/* Statistics cards */}
+        <div className="admin-stats" style={s.grid}>
+          {stats.map(({ label, value, icon: Icon }) => (
+            <div key={label} style={s.card}>
+              <div style={s.statIcon}>
+                <Icon size={22} />
+              </div>
+
+              <p style={s.statLabel}>{label}</p>
+
+              <h2 style={s.statValue}>{value}</h2>
+            </div>
           ))}
-        </nav>
-
-        <button
-          type="button"
-          onClick={handleLogout}
-          style={s.logout}
-        >
-          <LogOut size={18} />
-          Logout
-        </button>
-      </aside>
-
-      <main className="admin-main" style={s.main}>
-        <header style={s.topbar}>
-          <div style={s.headerLeft}>
-            <button
-              type="button"
-              className="admin-menu-button"
-              style={s.menuButton}
-              onClick={() => setMenuOpen(!menuOpen)}
-              aria-label={menuOpen ? 'Close menu' : 'Open menu'}
-            >
-              {menuOpen ? <X size={23} /> : <Menu size={23} />}
-            </button>
-
-            <div>
-              <h2 style={s.headerTitle}>Admin Dashboard</h2>
-              <span style={s.headerCaption}>Platform overview</span>
-            </div>
-          </div>
-
-          <div style={s.adminBadge}>
-            <ShieldCheck size={16} />
-            Admin
-          </div>
-        </header>
-
-        <div className="admin-content" style={s.content}>
-          <section style={s.welcome}>
-            <h1 style={s.welcomeTitle}>Welcome, Admin</h1>
-            <p style={s.welcomeText}>
-              Manage instructor applications, course approvals and
-              platform activity.
-            </p>
-          </section>
-
-          {statsError && (
-            <p style={s.error}>{statsError}</p>
-          )}
-
-          <div className="admin-stats" style={s.grid}>
-            {stats.map(({ label, value, icon: Icon }) => (
-              <div key={label} style={s.card}>
-                <div style={s.statIcon}>
-                  <Icon size={22} />
-                </div>
-                <p style={s.statLabel}>{label}</p>
-                <h2 style={s.statValue}>{value}</h2>
-              </div>
-            ))}
-          </div>
-
-          <section style={s.management}>
-            <h2 style={s.sectionTitle}>Platform Management</h2>
-
-            <div style={s.managementItem}>
-              <div>
-                <h3 style={s.itemTitle}>Instructor Applications</h3>
-                <p style={s.itemText}>
-                  Review instructor applications and assessment results.
-                </p>
-              </div>
-
-              <Link
-                to="/admin/instructor-applications"
-                style={s.link}
-              >
-                View Applications
-                <ArrowUpRight size={16} />
-              </Link>
-            </div>
-
-            <div style={s.managementItem}>
-              <div>
-                <h3 style={s.itemTitle}>Course Approvals</h3>
-                <p style={s.itemText}>
-                  Review, approve or reject submitted courses.
-                </p>
-              </div>
-
-              <Link to="/admin/courses" style={s.link}>
-                View Courses
-                <ArrowUpRight size={16} />
-              </Link>
-            </div>
-          </section>
         </div>
-      </main>
+
+        {/* Course Analytics */}
+        <section style={s.analytics}>
+
+          <div style={s.analyticsHeader}>
+            <div>
+              <h2 style={s.sectionTitle}>Course Analytics</h2>
+
+              <p style={s.analyticsSubtitle}>
+                Overview of course approval statuses
+              </p>
+            </div>
+
+            <div style={s.totalBadge}>
+              {dashboardStats ? totalCourses : '—'} Total Courses
+            </div>
+          </div>
+
+          <div style={s.analyticsContent}>
+            {courseBreakdown.map((item) => {
+              const percentage = totalCourses > 0
+                ? (item.value / totalCourses) * 100
+                : 0
+
+              return (
+                <div
+                  key={item.label}
+                  style={s.analyticsRow}
+                >
+                  <div style={s.analyticsLabelRow}>
+                    <span style={s.analyticsLabel}>
+                      {item.label}
+                    </span>
+
+                    <span style={s.analyticsValue}>
+                      {dashboardStats ? item.value : '—'}
+
+                      <span style={s.analyticsPercentage}>
+                        {dashboardStats
+                          ? `${percentage.toFixed(0)}%`
+                          : '—'}
+                      </span>
+                    </span>
+                  </div>
+
+                  <div style={s.progressTrack}>
+                    <div
+                      style={{
+                        ...s.progressBar,
+                        width: `${percentage}%`,
+                        background: item.color
+                      }}
+                    />
+                  </div>
+                </div>
+              )
+            })}
+          </div>
+        </section>
+
+        {/* Platform Management */}
+        <section style={s.management}>
+          <h2 style={s.sectionTitle}>Platform Management</h2>
+
+          <div style={s.managementItem}>
+            <div>
+              <h3 style={s.itemTitle}>
+                Instructor Applications
+              </h3>
+
+              <p style={s.itemText}>
+                Review instructor applications and assessment results.
+              </p>
+            </div>
+
+            <Link
+              to="/admin/instructor-applications"
+              style={s.link}
+            >
+              View Applications
+              <ArrowUpRight size={16} />
+            </Link>
+          </div>
+
+          <div style={s.managementItem}>
+            <div>
+              <h3 style={s.itemTitle}>Course Approvals</h3>
+
+              <p style={s.itemText}>
+                Review, approve or reject submitted courses.
+              </p>
+            </div>
+
+            <Link
+              to="/admin/courses"
+              style={s.link}
+            >
+              View Courses
+              <ArrowUpRight size={16} />
+            </Link>
+          </div>
+        </section>
+
+      </div>
     </div>
   )
 }
 
+// Dashboard styles
 const s = {
-  shell: {
-    minHeight: '100vh',
+  dashboard: {
+    minHeight: '100%',
     background: '#f5f7fb',
     fontFamily: 'Manrope, Arial, sans-serif',
     color: '#172033'
-  },
-
-  sidebar: {
-    position: 'fixed',
-    top: 0,
-    left: 0,
-    bottom: 0,
-    width: 260,
-    boxSizing: 'border-box',
-    background: '#111827',
-    color: '#fff',
-    padding: 24,
-    display: 'flex',
-    flexDirection: 'column',
-    zIndex: 20
-  },
-
-  brand: {
-    display: 'flex',
-    alignItems: 'center',
-    gap: 12,
-    marginBottom: 36
-  },
-
-  brandTitle: {
-    margin: 0,
-    fontSize: 22,
-    fontWeight: 700
-  },
-
-  brandCaption: {
-    color: '#a5b4fc',
-    fontSize: 13
-  },
-
-  nav: {
-    display: 'flex',
-    flexDirection: 'column',
-    gap: 8
-  },
-
-  navLink: {
-    display: 'flex',
-    alignItems: 'center',
-    gap: 12,
-    padding: '12px 14px',
-    borderRadius: 10,
-    color: '#cbd5e1',
-    textDecoration: 'none',
-    fontSize: 14
-  },
-
-  activeLink: {
-    background: '#315bd8',
-    color: '#fff'
-  },
-
-  logout: {
-    marginTop: 'auto',
-    display: 'flex',
-    alignItems: 'center',
-    gap: 10,
-    padding: '12px 14px',
-    border: '1px solid #475569',
-    borderRadius: 10,
-    background: 'transparent',
-    color: '#fff',
-    cursor: 'pointer'
-  },
-
-  main: {
-    marginLeft: 260,
-    minHeight: '100vh'
-  },
-
-  topbar: {
-    minHeight: 76,
-    background: '#fff',
-    borderBottom: '1px solid #e2e8f0',
-    padding: '12px 28px',
-    display: 'flex',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: 12
-  },
-
-  headerLeft: {
-    display: 'flex',
-    alignItems: 'center',
-    gap: 12
-  },
-
-  headerTitle: {
-    margin: 0,
-    fontSize: 21
-  },
-
-  headerCaption: {
-    color: '#64748b',
-    fontSize: 13
-  },
-
-  menuButton: {
-    display: 'none',
-    alignItems: 'center',
-    justifyContent: 'center',
-    border: '1px solid #e2e8f0',
-    borderRadius: 8,
-    background: '#fff',
-    padding: 8,
-    cursor: 'pointer'
-  },
-
-  adminBadge: {
-    display: 'flex',
-    alignItems: 'center',
-    gap: 6,
-    padding: '8px 12px',
-    borderRadius: 20,
-    background: '#eef2ff',
-    color: '#315bd8',
-    fontSize: 14
   },
 
   content: {
@@ -460,6 +345,90 @@ const s = {
     fontSize: 26
   },
 
+  analytics: {
+    background: '#fff',
+    border: '1px solid #e2e8f0',
+    borderRadius: 14,
+    padding: 24,
+    marginTop: 24
+  },
+
+  analyticsHeader: {
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    flexWrap: 'wrap',
+    gap: 12,
+    marginBottom: 28
+  },
+
+  analyticsSubtitle: {
+    margin: '6px 0 0',
+    color: '#64748b',
+    fontSize: 14
+  },
+
+  totalBadge: {
+    padding: '8px 14px',
+    borderRadius: 20,
+    background: '#eef2ff',
+    color: '#315bd8',
+    fontSize: 13,
+    fontWeight: 700
+  },
+
+  analyticsContent: {
+    display: 'flex',
+    flexDirection: 'column',
+    gap: 22
+  },
+
+  analyticsRow: {
+    display: 'flex',
+    flexDirection: 'column',
+    gap: 9
+  },
+
+  analyticsLabelRow: {
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'space-between'
+  },
+
+  analyticsLabel: {
+    fontSize: 14,
+    fontWeight: 600,
+    color: '#334155'
+  },
+
+  analyticsValue: {
+    display: 'flex',
+    alignItems: 'center',
+    gap: 12,
+    fontWeight: 700,
+    color: '#172033'
+  },
+
+  analyticsPercentage: {
+    color: '#64748b',
+    fontSize: 12,
+    fontWeight: 500
+  },
+
+  progressTrack: {
+    height: 10,
+    width: '100%',
+    background: '#f1f5f9',
+    borderRadius: 20,
+    overflow: 'hidden'
+  },
+
+  progressBar: {
+    height: '100%',
+    borderRadius: 20,
+    transition: 'width 0.3s ease'
+  },
+
   management: {
     background: '#fff',
     border: '1px solid #e2e8f0',
@@ -501,13 +470,6 @@ const s = {
     color: '#315bd8',
     textDecoration: 'none',
     fontWeight: 600
-  },
-
-  overlay: {
-    position: 'fixed',
-    inset: 0,
-    background: 'rgba(15, 23, 42, 0.5)',
-    zIndex: 15
   }
 }
 

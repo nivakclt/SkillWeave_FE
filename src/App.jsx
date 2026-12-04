@@ -41,7 +41,8 @@ import InstructorProfile from './pages/instructor/InstructorProfile'
 import InstructorApplications from "./pages/admin/InstructorApplications";
 import AdminDashboard from './pages/admin/AdminDashboard'
 import AdminCourses from './pages/admin/AdminCourses'
-
+import AdminUsers from './pages/admin/AdminUsers'
+import AdminLayout from './layouts/AdminLayout'
 function App() {
   return (
     <BrowserRouter>
@@ -102,19 +103,20 @@ function App() {
 
               </Route>
             </Route>
+{/* admin routes */}
+<Route element={<RoleRoute role="admin" />}>
+  <Route path="/admin" element={<AdminLayout />}>
+    <Route
+      index
+      element={<Navigate to="dashboard" replace />}
+    />
 
-            {/* Admin routes */}
-            <Route element={<RoleRoute role="admin" />}>
-              <Route
-                path="/admin/dashboard"
-                element={<AdminDashboard />}
-              />
-              <Route
-                path="/admin/instructor-applications"
-                element={<InstructorApplications />}
-              />
-              <Route path="/admin/courses" element={<AdminCourses />} />
-            </Route>
+    <Route path="dashboard" element={<AdminDashboard />} />
+    <Route path="instructor-applications" element={<InstructorApplications />} />
+    <Route path="courses" element={<AdminCourses />} />
+    <Route path="users" element={<AdminUsers />} />
+  </Route>
+</Route>
 
         </Routes>
       </SmoothScroll>
