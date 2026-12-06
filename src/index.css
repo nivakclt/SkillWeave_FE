@@ -11543,3 +11543,136 @@ button {
     grid-template-columns: 1fr !important;
   }
 }
+
+/* =================================
+   AUTHENTICATION RESPONSIVE FIX
+================================= */
+
+.auth-page {
+    min-height: 100vh;
+    height: auto;
+    padding: 24px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow-x: hidden;
+    overflow-y: auto;
+}
+
+.auth-container {
+    height: auto;
+    min-height: 550px;
+    max-height: none;
+    overflow: visible;
+    align-items: stretch;
+}
+
+.auth-left {
+    min-width: 0;
+    height: auto;
+    overflow: visible;
+    padding-top: 30px;
+    padding-bottom: 30px;
+}
+
+.auth-form-content {
+    height: auto;
+    min-height: 0;
+    overflow: visible;
+    padding-bottom: 10px;
+}
+
+.auth-divider {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    margin: 16px 0;
+    color: #777;
+    font-size: 13px;
+}
+
+.auth-google-btn {
+    width: 100%;
+    min-height: 44px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    padding: 10px 16px;
+    border: 1px solid #dcdce3;
+    border-radius: 8px;
+    background: #fff;
+    color: #25253a;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.2s ease, border-color 0.2s ease;
+}
+
+.auth-google-btn:hover {
+    background: #f7f7fb;
+    border-color: #b8b8c8;
+}
+
+.auth-google-btn img {
+    width: 19px;
+    height: 19px;
+    object-fit: contain;
+    flex-shrink: 0;
+}
+
+.auth-login-link {
+    margin-top: 18px;
+    text-align: center;
+}
+
+/* Tablet and mobile */
+@media (max-width: 900px) {
+    .auth-page {
+        padding: 18px;
+        align-items: flex-start;
+    }
+
+    .auth-container {
+        grid-template-columns: 1fr;
+        width: 100%;
+        max-width: 520px;
+        min-height: auto;
+    }
+
+    .auth-left {
+        width: 100%;
+        padding: 28px;
+    }
+
+    .auth-right {
+        min-height: 350px;
+        width: 100%;
+    }
+}
+
+@media (max-width: 480px) {
+    .auth-page {
+        padding: 12px;
+    }
+
+    .auth-left {
+        padding: 22px 18px;
+    }
+
+    .auth-form-content h1 {
+        font-size: 25px;
+    }
+
+    .auth-right {
+        min-height: 280px;
+    }
+}
+.auth-github-btn {
+    margin-top: 12px;
+}
+
+.auth-github-btn:hover {
+    transform: translateY(-2px);
+}

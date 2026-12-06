@@ -109,6 +109,41 @@ function Register() {
                                 Create Account
                             </button>
                         </form>
+                        <div className="auth-divider">
+    <span>OR</span>
+</div>
+
+<button
+    type="button"
+    className="auth-google-btn"
+    onClick={() => {
+        window.location.assign('http://localhost:3000/auth/google')
+    }}
+>
+    <img
+        src="https://www.gstatic.com/firebasejs/ui/2.0.0/images/auth/google.svg"
+        alt="Google"
+    />
+    Continue with Google
+</button>
+<button
+    type="button"
+    className="auth-google-btn auth-github-btn"
+    onClick={() => {
+        window.location.assign('http://localhost:3000/auth/github')
+    }}
+>
+    <svg
+        width="20"
+        height="20"
+        viewBox="0 0 24 24"
+        fill="currentColor"
+        aria-hidden="true"
+    >
+        <path d="M12 .9a11.1 11.1 0 0 0-3.51 21.63c.55.1.76-.24.76-.53v-2.07c-3.1.67-3.76-1.32-3.76-1.32-.5-1.29-1.24-1.63-1.24-1.63-1.01-.69.08-.68.08-.68 1.12.08 1.71 1.15 1.71 1.15 1 .1.99 2.09 3.06 1.59.1-.72.39-1.2.7-1.48-2.48-.28-5.08-1.24-5.08-5.52 0-1.22.44-2.22 1.15-3-.12-.28-.5-1.42.11-2.96 0 0 .94-.3 3.05 1.14a10.6 10.6 0 0 1 5.55 0c2.12-1.44 3.05-1.14 3.05-1.14.61 1.54.23 2.68.11 2.96.72.78 1.15 1.78 1.15 3 0 4.29-2.6 5.24-5.09 5.51.4.35.75 1.03.75 2.08V22c0 .29.2.64.77.53A11.1 11.1 0 0 0 12 .9Z" />
+    </svg>
+    Continue with GitHub
+</button>
 
                         <p className="auth-login-link">
                             Already have an account? <Link to="/login">Login</Link>

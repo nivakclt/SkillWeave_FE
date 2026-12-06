@@ -1,6 +1,6 @@
 import './App.css'
 import { BrowserRouter, Routes, Route,Navigate } from 'react-router-dom'
-
+import OAuthCallback from './pages/OAuthCallback'
 import Home from './pages/Home'
 import AboutContact from './pages/AboutContact'
 import Register from './pages/Register'
@@ -54,6 +54,7 @@ function App() {
           <Route path="/forgot-password" element={<ForgotPassword />} />
           <Route path="/register" element={<Register />} />
           <Route path='/login' element={<Login/>}></Route>
+          <Route path="/oauth/callback" element={<OAuthCallback />} />
           {/* Public website routes */}
           <Route path="/" element={<> <Navbar /><Home /><Footer /> </>} />
           <Route path="/about" element={<><Navbar /><AboutContact /><Footer /></>} />

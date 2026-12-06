@@ -1,4 +1,5 @@
 
+import ReactMarkdown from 'react-markdown'
 import {
   Brain,
   Target,
@@ -17,7 +18,12 @@ import {
   ChartNoAxesCombined,
   Sparkles,
   Clock,
-  TrendingDown
+  TrendingDown,
+  MessageCircle,
+  Send,
+  X,
+  Bot,
+  User
 } from 'lucide-react'
 
 import { useEffect, useMemo, useState } from 'react'
@@ -31,6 +37,25 @@ function LearningRecovery() {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [activeFilter, setActiveFilter] = useState('All')
+
+  // AI Learning Assistant states
+  const [aiLoadingTopic, setAiLoadingTopic] = useState('')
+  const [aiResults, setAiResults] = useState({})
+  const [aiErrors, setAiErrors] = useState({})
+
+  // AI Practice Questions states
+  const [practiceLoadingTopic, setPracticeLoadingTopic] = useState('')
+  const [practiceResults, setPracticeResults] = useState({})
+  const [practiceErrors, setPracticeErrors] = useState({})
+  const [selectedAnswers, setSelectedAnswers] = useState({})
+  const [submittedPractice, setSubmittedPractice] = useState({})
+
+  // Socratic AI Tutor states
+  const [tutorOpen, setTutorOpen] = useState({})
+  const [tutorMessages, setTutorMessages] = useState({})
+  const [tutorInputs, setTutorInputs] = useState({})
+  const [tutorLoading, setTutorLoading] = useState({})
+  const [tutorErrors, setTutorErrors] = useState({})
 
   // Fetch recovery insights from backend
   useEffect(() => {
@@ -165,6 +190,217 @@ function LearningRecovery() {
     navigate(
       `/student/courses/${courseId}?topic=${encodeURIComponent(topicName || '')}`
     )
+  }
+
+  // Generate AI explanation for a learning topic
+  const explainWithAI = async (topic) => {
+    const topicKey = `${topic.courseId}-${topic.name}`
+
+    try {
+      setAiLoadingTopic(topicKey)
+
+      setAiErrors(prev => ({
+        ...prev,
+        [topicKey]: ''
+      }))
+
+      const response = await axiosInstance.post(
+        '/student/ai/explain',
+        {
+          courseId: topic.courseId,
+          topic: topic.name
+        }
+      )
+
+      setAiResults(prev => ({
+        ...prev,
+        [topicKey]: response.data.explanation
+      }))
+    } catch (err) {
+      setAiErrors(prev => ({
+        ...prev,
+        [topicKey]:
+          err.response?.data?.message ||
+          'Unable to generate an AI explanation. Please try again.'
+      }))
+    } finally {
+      setAiLoadingTopic('')
+    }
+  }
+
+  // Generate personalized practice questions
+  const generatePractice = async (topic) => {
+    const topicKey = `${topic.courseId}-${topic.name}`
+
+    try {
+      setPracticeLoadingTopic(topicKey)
+
+      setPracticeErrors(prev => ({
+        ...prev,
+        [topicKey]: ''
+      }))
+
+      setPracticeResults(prev => ({
+        ...prev,
+        [topicKey]: null
+      }))
+
+      setSelectedAnswers(prev => ({
+        ...prev,
+        [topicKey]: {}
+      }))
+
+      setSubmittedPractice(prev => ({
+        ...prev,
+        [topicKey]: false
+      }))
+
+      const response = await axiosInstance.post(
+        '/student/ai/practice',
+        {
+          courseId: topic.courseId,
+          topic: topic.name
+        }
+      )
+
+      setPracticeResults(prev => ({
+        ...prev,
+        [topicKey]: {
+          sessionId: response.data.sessionId,
+          questions: response.data.questions
+        }
+      }))
+    } catch (err) {
+      setPracticeErrors(prev => ({
+        ...prev,
+        [topicKey]:
+          err.response?.data?.message ||
+          'Unable to generate practice questions. Please try again.'
+      }))
+    } finally {
+      setPracticeLoadingTopic('')
+    }
+  }
+
+  // Submit personalized practice answers
+  const submitPractice = async (topic) => {
+    const topicKey = `${topic.courseId}-${topic.name}`
+    const practice = practiceResults[topicKey]
+
+    if (!practice?.sessionId) return
+
+    try {
+      setPracticeErrors(prev => ({
+        ...prev,
+        [topicKey]: ''
+      }))
+
+      const answers = practice.questions.map((_, index) =>
+        selectedAnswers[topicKey]?.[index] ?? null
+      )
+
+      if (answers.some(answer => answer === null)) {
+        setPracticeErrors(prev => ({
+          ...prev,
+          [topicKey]: 'Please answer all questions before submitting.'
+        }))
+        return
+      }
+
+      const response = await axiosInstance.post(
+        `/student/ai/practice/${practice.sessionId}/submit`,
+        { answers }
+      )
+
+      setSubmittedPractice(prev => ({
+        ...prev,
+        [topicKey]: response.data
+      }))
+    } catch (err) {
+      setPracticeErrors(prev => ({
+        ...prev,
+        [topicKey]:
+          err.response?.data?.message ||
+          'Unable to submit your answers. Please try again.'
+      }))
+    }
+  }
+
+  // Open or close Socratic AI Tutor
+  const toggleTutor = (topicKey) => {
+    setTutorOpen(prev => ({
+      ...prev,
+      [topicKey]: !prev[topicKey]
+    }))
+  }
+
+  // Send a message to the Socratic AI Tutor
+  const sendTutorMessage = async (topic) => {
+    const topicKey = `${topic.courseId}-${topic.name}`
+    const studentMessage = (tutorInputs[topicKey] || '').trim()
+
+    if (!studentMessage || tutorLoading[topicKey]) return
+
+    const previousConversation = tutorMessages[topicKey] || []
+
+    try {
+      setTutorLoading(prev => ({
+        ...prev,
+        [topicKey]: true
+      }))
+
+      setTutorErrors(prev => ({
+        ...prev,
+        [topicKey]: ''
+      }))
+
+      const response = await axiosInstance.post(
+        '/student/ai/tutor',
+        {
+          courseId: topic.courseId,
+          topic: topic.name,
+          studentMessage,
+          conversation: previousConversation
+        }
+      )
+
+      const tutorResponse = response.data.tutorResponse
+
+      const assistantMessage = {
+        role: 'assistant',
+        content: `${tutorResponse.response}\n\n${tutorResponse.question}`,
+        understood: tutorResponse.understood
+      }
+
+      setTutorMessages(prev => ({
+        ...prev,
+        [topicKey]: [
+          ...(prev[topicKey] || []),
+          {
+            role: 'student',
+            content: studentMessage
+          },
+          assistantMessage
+        ]
+      }))
+
+      setTutorInputs(prev => ({
+        ...prev,
+        [topicKey]: ''
+      }))
+    } catch (err) {
+      setTutorErrors(prev => ({
+        ...prev,
+        [topicKey]:
+          err.response?.data?.message ||
+          'Unable to contact the AI tutor. Please try again.'
+      }))
+    } finally {
+      setTutorLoading(prev => ({
+        ...prev,
+        [topicKey]: false
+      }))
+    }
   }
 
   // Fingerprint badge styles
@@ -1023,17 +1259,9 @@ function LearningRecovery() {
           font-weight: 800;
         }
 
-        .li-recovery-score .positive {
-          color: #23956a;
-        }
-
-        .li-recovery-score .negative {
-          color: #d35e58;
-        }
-
-        .li-recovery-score .neutral {
-          color: #6878b9;
-        }
+        .li-recovery-score .positive { color: #23956a; }
+        .li-recovery-score .negative { color: #d35e58; }
+        .li-recovery-score .neutral { color: #6878b9; }
 
         .li-attempt-history {
           margin-top: 19px;
@@ -1189,6 +1417,510 @@ function LearningRecovery() {
           cursor: pointer;
         }
 
+        /* AI LEARNING ASSISTANT */
+
+        .li-ai-section {
+          margin-top: 15px;
+        }
+
+        .li-ai-button {
+          display: inline-flex;
+          align-items: center;
+          justify-content: center;
+          gap: 8px;
+          width: 100%;
+          padding: 11px 14px;
+          border: 1px solid #dce2ff;
+          border-radius: 10px;
+          background: linear-gradient(110deg, #eef0ff, #f4edff);
+          color: #5866c9;
+          font-size: 11px;
+          font-weight: 800;
+          cursor: pointer;
+          transition: .2s ease;
+        }
+
+        .li-ai-button:hover:not(:disabled) {
+          background: #e5e9ff;
+          border-color: #aeb9f5;
+        }
+
+        .li-ai-button:disabled {
+          opacity: .65;
+          cursor: not-allowed;
+        }
+
+        .li-ai-spin {
+          animation: li-ai-rotate 1s linear infinite;
+        }
+
+        @keyframes li-ai-rotate {
+          to { transform: rotate(360deg); }
+        }
+
+        .li-ai-result {
+          margin-top: 12px;
+          padding: 15px;
+          border: 1px solid #dfe4ff;
+          border-radius: 12px;
+          background: #f7f8ff;
+        }
+
+        .li-ai-result-heading {
+          display: flex;
+          align-items: center;
+          gap: 8px;
+          color: #5866c9;
+          font-size: 12px;
+          margin-bottom: 10px;
+        }
+
+        .li-ai-result p {
+          margin: 0;
+          color: #526078;
+          font-size: 11px;
+          line-height: 1.8;
+          white-space: pre-wrap;
+        }
+
+        .li-ai-error {
+          display: flex;
+          align-items: flex-start;
+          gap: 8px;
+          margin-top: 10px;
+          padding: 11px;
+          border-radius: 9px;
+          background: #fff0ee;
+          color: #c45252;
+          font-size: 11px;
+          line-height: 1.6;
+        }
+
+        /* AI MARKDOWN FORMATTING */
+
+        .li-ai-markdown {
+          color: #526078;
+          font-size: 12px;
+          line-height: 1.8;
+        }
+
+        .li-ai-markdown h1,
+        .li-ai-markdown h2,
+        .li-ai-markdown h3 {
+          color: #27365b;
+          font-size: 13px;
+          font-weight: 800;
+          margin: 16px 0 8px;
+        }
+
+        .li-ai-markdown p {
+          margin: 8px 0;
+          color: #526078;
+          font-size: 12px;
+          line-height: 1.8;
+        }
+
+        .li-ai-markdown strong {
+          color: #344b91;
+          font-weight: 800;
+        }
+
+        .li-ai-markdown ul,
+        .li-ai-markdown ol {
+          padding-left: 22px;
+          margin: 9px 0;
+        }
+
+        .li-ai-markdown li {
+          margin-bottom: 6px;
+        }
+
+        .li-ai-markdown hr {
+          border: 0;
+          border-top: 1px solid #dfe4ff;
+          margin: 14px 0;
+        }
+
+        .li-ai-markdown code {
+          background: #e9edff;
+          color: #5368c9;
+          padding: 2px 5px;
+          border-radius: 4px;
+        }
+
+        /* AI PRACTICE */
+
+        .li-practice-container {
+          margin-top: 20px;
+          padding: 20px;
+          border: 1px solid #e2e8f0;
+          border-radius: 14px;
+          background: #ffffff;
+        }
+
+        .li-practice-container > h3 {
+          margin-bottom: 6px;
+          color: #1e293b;
+        }
+
+        .li-practice-container > p {
+          color: #64748b;
+          font-size: 14px;
+        }
+
+        .li-practice-question {
+          margin-top: 20px;
+          padding: 16px;
+          border: 1px solid #e2e8f0;
+          border-radius: 12px;
+        }
+
+        .li-practice-question-heading {
+          display: flex;
+          justify-content: space-between;
+          gap: 12px;
+          margin-bottom: 14px;
+          color: #1e293b;
+        }
+
+        .li-practice-question-heading span {
+          color: #2563eb;
+          font-size: 12px;
+          font-weight: 600;
+        }
+
+        .li-practice-options {
+          display: grid;
+          gap: 10px;
+        }
+
+        .li-practice-option {
+          display: flex;
+          align-items: center;
+          gap: 10px;
+          width: 100%;
+          padding: 12px;
+          text-align: left;
+          border: 1px solid #e2e8f0;
+          border-radius: 9px;
+          background: #fff;
+          color: #334155;
+          cursor: pointer;
+        }
+
+        .li-practice-option:hover:not(:disabled) {
+          border-color: #3b82f6;
+          background: #eff6ff;
+        }
+
+        .li-practice-option.selected {
+          border-color: #2563eb;
+          background: #eff6ff;
+          color: #1d4ed8;
+        }
+
+        .li-practice-option:disabled {
+          cursor: default;
+        }
+
+        .li-practice-submit {
+          margin-top: 20px;
+          padding: 12px 22px;
+          border: none;
+          border-radius: 9px;
+          background: #2563eb;
+          color: white;
+          font-weight: 600;
+          cursor: pointer;
+        }
+
+        .li-practice-feedback {
+          margin-top: 12px;
+          padding: 12px;
+          border-radius: 9px;
+          font-size: 14px;
+        }
+
+        .li-practice-feedback.correct {
+          background: #ecfdf5;
+          color: #047857;
+        }
+
+        .li-practice-feedback.incorrect {
+          background: #fef2f2;
+          color: #b91c1c;
+        }
+
+        .li-practice-score {
+          margin-top: 20px;
+          padding: 16px;
+          border-radius: 12px;
+          background: #eff6ff;
+          color: #1e40af;
+        }
+
+        /* SOCRATIC AI TUTOR */
+
+        .li-tutor-toggle {
+          margin-top: 12px;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          gap: 8px;
+          width: 100%;
+          padding: 12px 14px;
+          border: 1px solid #d8e8f7;
+          border-radius: 10px;
+          background: linear-gradient(110deg, #edf7ff, #f1f0ff);
+          color: #416bb0;
+          font-size: 11px;
+          font-weight: 800;
+          cursor: pointer;
+          transition: .2s ease;
+        }
+
+        .li-tutor-toggle:hover {
+          background: #e6f0ff;
+          border-color: #b9cbed;
+        }
+
+        .li-tutor-container {
+          margin-top: 12px;
+          overflow: hidden;
+          border: 1px solid #dce5f3;
+          border-radius: 14px;
+          background: #fbfcff;
+        }
+
+        .li-tutor-header {
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          gap: 10px;
+          padding: 14px;
+          background: linear-gradient(110deg, #293f7c, #596ed2);
+          color: white;
+        }
+
+        .li-tutor-header-info {
+          display: flex;
+          align-items: center;
+          gap: 10px;
+        }
+
+        .li-tutor-avatar {
+          width: 34px;
+          height: 34px;
+          display: grid;
+          place-items: center;
+          border-radius: 10px;
+          background: rgba(255,255,255,.17);
+        }
+
+        .li-tutor-header h4 {
+          margin: 0;
+          font-size: 12px;
+          font-weight: 800;
+        }
+
+        .li-tutor-header p {
+          margin: 4px 0 0;
+          color: #dce5ff;
+          font-size: 9px;
+        }
+
+        .li-tutor-close {
+          display: grid;
+          place-items: center;
+          width: 30px;
+          height: 30px;
+          border: 0;
+          border-radius: 8px;
+          background: rgba(255,255,255,.14);
+          color: white;
+          cursor: pointer;
+        }
+
+        .li-tutor-messages {
+          display: flex;
+          flex-direction: column;
+          gap: 12px;
+          max-height: 350px;
+          min-height: 145px;
+          overflow-y: auto;
+          padding: 14px;
+        }
+
+        .li-tutor-welcome {
+          padding: 18px 12px;
+          text-align: center;
+          color: #64748b;
+        }
+
+        .li-tutor-welcome svg {
+          color: #6578d7;
+          margin-bottom: 8px;
+        }
+
+        .li-tutor-welcome h4 {
+          margin: 0 0 6px;
+          color: #334155;
+          font-size: 12px;
+        }
+
+        .li-tutor-welcome p {
+          margin: 0;
+          font-size: 10px;
+          line-height: 1.7;
+        }
+
+        .li-tutor-message {
+          display: flex;
+          align-items: flex-start;
+          gap: 8px;
+          max-width: 95%;
+        }
+
+        .li-tutor-message.student {
+          align-self: flex-end;
+          flex-direction: row-reverse;
+        }
+
+        .li-tutor-message.assistant {
+          align-self: flex-start;
+        }
+
+        .li-tutor-message-icon {
+          width: 27px;
+          height: 27px;
+          flex-shrink: 0;
+          display: grid;
+          place-items: center;
+          border-radius: 9px;
+          background: #e9edff;
+          color: #586bd0;
+        }
+
+        .li-tutor-message.student .li-tutor-message-icon {
+          background: #e6f6ee;
+          color: #24966b;
+        }
+
+        .li-tutor-bubble {
+          padding: 10px 12px;
+          border-radius: 11px;
+          background: white;
+          border: 1px solid #e5eaf2;
+          color: #526078;
+          font-size: 11px;
+          line-height: 1.7;
+          min-width: 0;
+          overflow-wrap: anywhere;
+        }
+
+        .li-tutor-message.student .li-tutor-bubble {
+          background: #edf1ff;
+          border-color: #dce3ff;
+          color: #344b91;
+        }
+
+        .li-tutor-bubble p {
+          margin: 0 0 7px;
+        }
+
+        .li-tutor-bubble p:last-child {
+          margin-bottom: 0;
+        }
+
+        .li-tutor-bubble ul,
+        .li-tutor-bubble ol {
+          padding-left: 18px;
+          margin: 7px 0;
+        }
+
+        .li-tutor-bubble code {
+          background: #e9edff;
+          color: #5368c9;
+          padding: 2px 4px;
+          border-radius: 4px;
+        }
+
+        .li-tutor-input-area {
+          display: flex;
+          align-items: flex-end;
+          gap: 8px;
+          padding: 12px;
+          border-top: 1px solid #e7ebf3;
+          background: white;
+        }
+
+        .li-tutor-input {
+          flex: 1;
+          min-width: 0;
+          min-height: 42px;
+          max-height: 100px;
+          resize: vertical;
+          padding: 11px 12px;
+          border: 1px solid #dce3ef;
+          border-radius: 9px;
+          outline: none;
+          color: #334155;
+          background: #fbfcff;
+          font-family: inherit;
+          font-size: 11px;
+        }
+
+        .li-tutor-input:focus {
+          border-color: #8292e4;
+          box-shadow: 0 0 0 3px rgba(99, 115, 220, .1);
+        }
+
+        .li-tutor-send {
+          width: 42px;
+          height: 42px;
+          flex-shrink: 0;
+          display: grid;
+          place-items: center;
+          border: 0;
+          border-radius: 9px;
+          background: #566bd2;
+          color: white;
+          cursor: pointer;
+        }
+
+        .li-tutor-send:hover:not(:disabled) {
+          background: #4056bd;
+        }
+
+        .li-tutor-send:disabled {
+          opacity: .5;
+          cursor: not-allowed;
+        }
+
+        .li-tutor-loading {
+          align-self: flex-start;
+          color: #71809a;
+          font-size: 10px;
+          padding: 5px 8px;
+        }
+
+        .li-tutor-error {
+          margin: 0 12px 12px;
+          padding: 9px 11px;
+          border-radius: 8px;
+          background: #fff0ee;
+          color: #c45252;
+          font-size: 10px;
+          line-height: 1.6;
+        }
+
+        .li-tutor-hint {
+          padding: 0 12px 11px;
+          color: #9aa3b2;
+          font-size: 9px;
+          line-height: 1.5;
+        }
+
         @media (max-width: 900px) {
           .li-stats-grid,
           .li-recovery-summary {
@@ -1278,6 +2010,10 @@ function LearningRecovery() {
 
           .li-recovery-card-header {
             flex-direction: column;
+          }
+
+          .li-tutor-message {
+            max-width: 100%;
           }
         }
       `}</style>
@@ -1435,6 +2171,11 @@ function LearningRecovery() {
         ) : (
           <div className="li-fingerprint-grid">
             {filteredTopics.map((topic, index) => {
+              const topicKey = `${topic.courseId}-${topic.name}`
+              const practice = practiceResults[topicKey]
+              const practiceResult = submittedPractice[topicKey]
+              const tutorConversation = tutorMessages[topicKey] || []
+
               const fingerprint = getFingerprintStyle(
                 topic.fingerprintType
               )
@@ -1540,6 +2281,309 @@ function LearningRecovery() {
                       Review <ChevronRight size={14} />
                     </button>
                   </div>
+
+                  {/* AI LEARNING ASSISTANT */}
+                  <div className="li-ai-section">
+                    <button
+                      className="li-ai-button"
+                      onClick={() => explainWithAI(topic)}
+                      disabled={aiLoadingTopic === topicKey}
+                    >
+                      {aiLoadingTopic === topicKey ? (
+                        <>
+                          <RefreshCw size={15} className="li-ai-spin" />
+                          Generating explanation...
+                        </>
+                      ) : (
+                        <>
+                          <Sparkles size={15} />
+                          Explain with AI
+                        </>
+                      )}
+                    </button>
+
+                    {aiErrors[topicKey] && (
+                      <div className="li-ai-error">
+                        <AlertTriangle size={15} />
+                        {aiErrors[topicKey]}
+                      </div>
+                    )}
+
+                    {aiResults[topicKey] && (
+                      <div className="li-ai-result">
+                        <div className="li-ai-result-heading">
+                          <Brain size={18} />
+                          <strong>AI Learning Assistant</strong>
+                        </div>
+
+                        <div className="li-ai-markdown">
+                          <ReactMarkdown>
+                            {aiResults[topicKey]}
+                          </ReactMarkdown>
+                        </div>
+                      </div>
+                    )}
+                  </div>
+
+                  {/* AI PERSONALIZED PRACTICE */}
+                  <div className="li-ai-section li-practice-section">
+                    <button
+                      className="li-ai-button"
+                      onClick={() => generatePractice(topic)}
+                      disabled={practiceLoadingTopic === topicKey}
+                    >
+                      <Sparkles size={15} />
+                      {practiceLoadingTopic === topicKey
+                        ? 'Generating Questions...'
+                        : 'Generate Practice Questions'}
+                    </button>
+
+                    {practiceErrors[topicKey] && (
+                      <div className="li-ai-error">
+                        <AlertTriangle size={15} />
+                        {practiceErrors[topicKey]}
+                      </div>
+                    )}
+
+                    {practice?.questions && (
+                      <div className="li-practice-container">
+                        <h3>Personalized Practice</h3>
+
+                        <p>
+                          Answer these questions to strengthen your understanding of {topic.name}.
+                        </p>
+
+                        {practice.questions.map((question, questionIndex) => (
+                          <div className="li-practice-question" key={questionIndex}>
+                            <div className="li-practice-question-heading">
+                              <strong>
+                                {questionIndex + 1}. {question.question}
+                              </strong>
+
+                              <span>{question.difficulty}</span>
+                            </div>
+
+                            <div className="li-practice-options">
+                              {question.options.map((option, optionIndex) => (
+                                <button
+                                  type="button"
+                                  key={optionIndex}
+                                  className={`li-practice-option ${
+                                    selectedAnswers[topicKey]?.[questionIndex] === optionIndex
+                                      ? 'selected'
+                                      : ''
+                                  }`}
+                                  disabled={Boolean(practiceResult)}
+                                  onClick={() => {
+                                    setSelectedAnswers(prev => ({
+                                      ...prev,
+                                      [topicKey]: {
+                                        ...(prev[topicKey] || {}),
+                                        [questionIndex]: optionIndex
+                                      }
+                                    }))
+                                  }}
+                                >
+                                  <span>{String.fromCharCode(65 + optionIndex)}.</span>
+                                  {option}
+                                </button>
+                              ))}
+                            </div>
+
+                            {practiceResult?.results?.[questionIndex] && (
+                              <div
+                                className={`li-practice-feedback ${
+                                  practiceResult.results[questionIndex].isCorrect
+                                    ? 'correct'
+                                    : 'incorrect'
+                                }`}
+                              >
+                                <strong>
+                                  {practiceResult.results[questionIndex].isCorrect
+                                    ? 'Correct!'
+                                    : 'Incorrect'}
+                                </strong>
+
+                                {!practiceResult.results[questionIndex].isCorrect && (
+                                  <p>
+                                    Correct answer:{' '}
+                                    {practiceResult.results[questionIndex].options[
+                                      practiceResult.results[questionIndex].correctAnswer
+                                    ]}
+                                  </p>
+                                )}
+
+                                <p>
+                                  {practiceResult.results[questionIndex].explanation}
+                                </p>
+                              </div>
+                            )}
+                          </div>
+                        ))}
+
+                        {!practiceResult && (
+                          <button
+                            className="li-practice-submit"
+                            onClick={() => submitPractice(topic)}
+                          >
+                            Submit Answers
+                          </button>
+                        )}
+
+                        {practiceResult && (
+                          <div className="li-practice-score">
+                            <h3>Your Score: {practiceResult.score}%</h3>
+
+                            <p>
+                              You answered {practiceResult.correctCount} out of{' '}
+                              {practiceResult.totalQuestions} questions correctly.
+                            </p>
+                          </div>
+                        )}
+                      </div>
+                    )}
+                  </div>
+
+                  {/* SOCRATIC AI TUTOR */}
+                  <div className="li-ai-section">
+                    <button
+                      className="li-tutor-toggle"
+                      onClick={() => toggleTutor(topicKey)}
+                    >
+                      <MessageCircle size={16} />
+
+                      {tutorOpen[topicKey]
+                        ? 'Close AI Learning Tutor'
+                        : 'Learn through AI Conversation'}
+
+                      {tutorOpen[topicKey]
+                        ? <X size={14} />
+                        : <ChevronRight size={14} />}
+                    </button>
+
+                    {tutorOpen[topicKey] && (
+                      <div className="li-tutor-container">
+                        <div className="li-tutor-header">
+                          <div className="li-tutor-header-info">
+                            <div className="li-tutor-avatar">
+                              <Bot size={20} />
+                            </div>
+
+                            <div>
+                              <h4>Socratic AI Tutor</h4>
+                              <p>Guided learning · {topic.name}</p>
+                            </div>
+                          </div>
+
+                          <button
+                            className="li-tutor-close"
+                            onClick={() => toggleTutor(topicKey)}
+                            aria-label="Close AI tutor"
+                          >
+                            <X size={16} />
+                          </button>
+                        </div>
+
+                        <div className="li-tutor-messages">
+                          {tutorConversation.length === 0 ? (
+                            <div className="li-tutor-welcome">
+                              <Brain size={28} />
+
+                              <h4>Let's understand {topic.name} together!</h4>
+
+                              <p>
+                                Ask a question or explain what you understand.
+                                I'll guide you with hints and questions instead
+                                of immediately giving you the answer.
+                              </p>
+                            </div>
+                          ) : (
+                            tutorConversation.map((message, messageIndex) => (
+                              <div
+                                className={`li-tutor-message ${message.role}`}
+                                key={messageIndex}
+                              >
+                                <div className="li-tutor-message-icon">
+                                  {message.role === 'student'
+                                    ? <User size={14} />
+                                    : <Bot size={15} />}
+                                </div>
+
+                                <div className="li-tutor-bubble">
+                                  <ReactMarkdown>
+                                    {message.content}
+                                  </ReactMarkdown>
+                                </div>
+                              </div>
+                            ))
+                          )}
+
+                          {tutorLoading[topicKey] && (
+                            <div className="li-tutor-loading">
+                              <RefreshCw
+                                size={12}
+                                className="li-ai-spin"
+                              />
+                              {' '}Your AI tutor is thinking...
+                            </div>
+                          )}
+                        </div>
+
+                        {tutorErrors[topicKey] && (
+                          <div className="li-tutor-error">
+                            <AlertTriangle size={13} />
+                            {' '}{tutorErrors[topicKey]}
+                          </div>
+                        )}
+
+                        <div className="li-tutor-input-area">
+                          <textarea
+                            className="li-tutor-input"
+                            placeholder={`Ask something about ${topic.name}...`}
+                            value={tutorInputs[topicKey] || ''}
+                            maxLength={1000}
+                            rows={2}
+                            disabled={Boolean(tutorLoading[topicKey])}
+                            onChange={(event) => {
+                              setTutorInputs(prev => ({
+                                ...prev,
+                                [topicKey]: event.target.value
+                              }))
+                            }}
+                            onKeyDown={(event) => {
+                              if (
+                                event.key === 'Enter' &&
+                                !event.shiftKey
+                              ) {
+                                event.preventDefault()
+                                sendTutorMessage(topic)
+                              }
+                            }}
+                          />
+
+                          <button
+                            type="button"
+                            className="li-tutor-send"
+                            aria-label="Send message"
+                            disabled={
+                              !tutorInputs[topicKey]?.trim() ||
+                              Boolean(tutorLoading[topicKey])
+                            }
+                            onClick={() => sendTutorMessage(topic)}
+                          >
+                            {tutorLoading[topicKey]
+                              ? <RefreshCw size={16} className="li-ai-spin" />
+                              : <Send size={16} />}
+                          </button>
+                        </div>
+
+                        <div className="li-tutor-hint">
+                          Press Enter to send · Shift + Enter for a new line
+                        </div>
+                      </div>
+                    )}
+                  </div>
+
                 </article>
               )
             })}
@@ -1601,7 +2645,6 @@ function LearningRecovery() {
 
             const previousScore = topic.previousScore
             const latestScore = topic.latestScore
-
             const improvement = topic.scoreImprovement
 
             const improvementClass =

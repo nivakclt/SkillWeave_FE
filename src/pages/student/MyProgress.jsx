@@ -1,5 +1,5 @@
 
-import { useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import axiosInstance from '../../api/axiosInstance'
 
 import {
@@ -11,11 +11,16 @@ import {
   CalendarDays,
   CheckCircle2,
   Award,
-  Flame
+  Flame,
+  Brain,
+  RefreshCw,
+  Activity
 } from 'lucide-react'
 
 function MyProgress() {
   const [enrollments, setEnrollments] = useState([])
+  const [attempts, setAttempts] = useState([])
+
   const [activity, setActivity] = useState({
     learningHours: 0,
     currentStreak: 0,
@@ -25,20 +30,28 @@ function MyProgress() {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
 
-  // Fetch real student progress
-  const fetchProgress = async () => {
+  // Fetch enrollment, activity, and quiz attempt data
+  const fetchProgress = useCallback(async () => {
     try {
       setLoading(true)
       setError('')
 
-      const [enrollmentResponse, activityResponse] =
-        await Promise.all([
-          axiosInstance.get('/student/my-enrollments'),
-          axiosInstance.get('/student/activity/summary')
-        ])
+      const [
+        enrollmentResponse,
+        activityResponse,
+        attemptsResponse
+      ] = await Promise.all([
+        axiosInstance.get('/student/my-enrollments'),
+        axiosInstance.get('/student/activity/summary'),
+        axiosInstance.get('/student/quiz-attempts')
+      ])
 
       setEnrollments(
         enrollmentResponse.data.enrollments || []
+      )
+
+      setAttempts(
+        attemptsResponse.data.attempts || []
       )
 
       const activityData = activityResponse.data || {}
@@ -60,11 +73,11 @@ function MyProgress() {
     } finally {
       setLoading(false)
     }
-  }
+  }, [])
 
   useEffect(() => {
     fetchProgress()
-  }, [])
+  }, [fetchProgress])
 
   // Calculate progress from actual enrollments
   const progressData = useMemo(() => {
@@ -113,7 +126,200 @@ function MyProgress() {
     }
   }, [enrollments])
 
-  // Use weekly activity only if the backend supplies it
+  // Sort quiz attempts chronologically
+  const sortedAttempts = useMemo(() => {
+    return [...attempts].sort(
+      (a, b) => new Date(a.createdAt) - new Date(b.createdAt)
+    )
+  }, [attempts])
+
+  // Calculate latest mastery for every assessed question
+  const skillMastery = useMemo(() => {
+    const latestQuestionResults = {}
+
+    sortedAttempts.forEach(attempt => {
+      const questions = attempt.quiz?.questions || []
+      const answers = attempt.answers || []
+
+      questions.forEach(question => {
+        const answer = answers.find(item => {
+          const answerQuestionId =
+            item.question?._id || item.question
+
+          return String(answerQuestionId) === String(question._id)
+        })
+
+        if (!answer) return
+
+        const courseId = attempt.course?._id || 'course'
+        const quizId = attempt.quiz?._id || 'quiz'
+
+        const questionKey =
+          `${courseId}-${quizId}-${question._id}`
+
+        latestQuestionResults[questionKey] = {
+          topic: question.topic || 'General',
+          course: attempt.course?.title || 'Course',
+          isCorrect: Boolean(answer.isCorrect)
+        }
+      })
+    })
+
+    const topicGroups = {}
+
+    Object.values(latestQuestionResults).forEach(result => {
+      const groupKey = `${result.course}-${result.topic}`
+
+      if (!topicGroups[groupKey]) {
+        topicGroups[groupKey] = {
+          topic: result.topic,
+          course: result.course,
+          correct: 0,
+          total: 0
+        }
+      }
+
+      topicGroups[groupKey].total += 1
+
+      if (result.isCorrect) {
+        topicGroups[groupKey].correct += 1
+      }
+    })
+
+    return Object.values(topicGroups)
+      .map(item => ({
+        ...item,
+        percentage: item.total
+          ? Math.round((item.correct / item.total) * 100)
+          : 0
+      }))
+      .sort((a, b) => b.percentage - a.percentage)
+  }, [sortedAttempts])
+
+  // Calculate retention using questions attempted multiple times
+  const retentionData = useMemo(() => {
+    const questionHistory = {}
+
+    sortedAttempts.forEach(attempt => {
+      const questions = attempt.quiz?.questions || []
+      const answers = attempt.answers || []
+
+      questions.forEach(question => {
+        const answer = answers.find(item => {
+          const answerQuestionId =
+            item.question?._id || item.question
+
+          return String(answerQuestionId) === String(question._id)
+        })
+
+        if (!answer) return
+
+        const courseId = attempt.course?._id || 'course'
+        const questionKey = `${courseId}-${question._id}`
+
+        if (!questionHistory[questionKey]) {
+          questionHistory[questionKey] = []
+        }
+
+        questionHistory[questionKey].push({
+          isCorrect: Boolean(answer.isCorrect)
+        })
+      })
+    })
+
+    const repeatedQuestions = Object.values(questionHistory)
+      .filter(history => history.length >= 2)
+
+    if (repeatedQuestions.length === 0) {
+      return {
+        percentage: null,
+        repeatedCount: 0
+      }
+    }
+
+    const latestCorrect = repeatedQuestions.filter(history => {
+      return history[history.length - 1].isCorrect
+    }).length
+
+    return {
+      percentage: Math.round(
+        (latestCorrect / repeatedQuestions.length) * 100
+      ),
+      repeatedCount: repeatedQuestions.length
+    }
+  }, [sortedAttempts])
+
+  // Compare first and latest attempts for each repeated quiz
+  const improvementData = useMemo(() => {
+    const quizGroups = {}
+
+    sortedAttempts.forEach(attempt => {
+      const quizId = attempt.quiz?._id
+
+      if (!quizId) return
+
+      const key = `${attempt.course?._id || 'course'}-${quizId}`
+
+      if (!quizGroups[key]) {
+        quizGroups[key] = []
+      }
+
+      quizGroups[key].push(attempt)
+    })
+
+    const comparisons = Object.values(quizGroups)
+      .filter(group => group.length >= 2)
+      .map(group => {
+        const firstAttempt = group[0]
+        const latestAttempt = group[group.length - 1]
+
+        const firstScore = Number(firstAttempt.percentage || 0)
+        const latestScore = Number(latestAttempt.percentage || 0)
+
+        return {
+          quizTitle: latestAttempt.quiz?.title || 'Quiz',
+          firstScore,
+          latestScore,
+          difference: Math.round(latestScore - firstScore)
+        }
+      })
+
+    if (comparisons.length === 0) {
+      return {
+        averageChange: null,
+        comparisons: []
+      }
+    }
+
+    const totalChange = comparisons.reduce(
+      (total, item) => total + item.difference,
+      0
+    )
+
+    return {
+      averageChange: Math.round(totalChange / comparisons.length),
+      comparisons
+    }
+  }, [sortedAttempts])
+
+  // Average score across all recorded quiz attempts
+  const averageQuizScore = attempts.length
+    ? Math.round(
+        attempts.reduce(
+          (total, attempt) =>
+            total + Number(attempt.percentage || 0),
+          0
+        ) / attempts.length
+      )
+    : null
+
+  const getMasteryColor = percentage => {
+    if (percentage >= 80) return '#16a36a'
+    if (percentage >= 50) return '#d99a32'
+    return '#e16c68'
+  }
+
+  // Weekly activity
   const weeklyActivity = activity.weeklyActivity
 
   const weeklyTotal = weeklyActivity.reduce(
@@ -207,7 +413,7 @@ function MyProgress() {
   return (
     <div className="progress-page">
 
-      {/* Page Header */}
+      {/* PAGE HEADER */}
       <div className="progress-heading">
         <div>
           <p className="section-eyebrow">
@@ -227,7 +433,7 @@ function MyProgress() {
         </div>
       </div>
 
-      {/* Statistics */}
+      {/* STATISTICS */}
       <div className="progress-stats-grid">
         {stats.map(stat => {
           const Icon = stat.icon
@@ -255,7 +461,232 @@ function MyProgress() {
         })}
       </div>
 
-      {/* Weekly Activity and Goal */}
+      {/* ASSESSMENT INSIGHTS */}
+      <section className="progress-panel analytics-panel">
+        <div className="progress-panel-heading">
+          <div>
+            <p style={analyticsEyebrowStyle}>
+              PERSONALIZED LEARNING ANALYTICS
+            </p>
+
+            <h2 style={analyticsTitleStyle}>
+              <Brain size={21} />
+              Assessment Insights
+            </h2>
+
+            <p>
+              Understand your topic mastery and quiz performance.
+            </p>
+          </div>
+        </div>
+
+        <div style={analyticsCardsGridStyle}>
+
+          {/* AVERAGE QUIZ SCORE */}
+          <div style={analyticsCardStyle}>
+            <div style={analyticsIconStyle('#fff3e4', '#d58b32')}>
+              <Trophy size={20} />
+            </div>
+
+            <p style={analyticsLabelStyle}>
+              Average Quiz Score
+            </p>
+
+            <h3 style={analyticsValueStyle}>
+              {averageQuizScore === null
+                ? '--'
+                : `${averageQuizScore}%`}
+            </h3>
+
+            <p style={analyticsDescriptionStyle}>
+              {attempts.length} quiz attempt
+              {attempts.length === 1 ? '' : 's'} recorded
+            </p>
+          </div>
+
+          {/* RETENTION */}
+          <div style={analyticsCardStyle}>
+            <div style={analyticsIconStyle('#e9efff', '#5368d4')}>
+              <RefreshCw size={20} />
+            </div>
+
+            <p style={analyticsLabelStyle}>
+              Learning Retention
+            </p>
+
+            <h3 style={analyticsValueStyle}>
+              {retentionData.percentage === null
+                ? '--'
+                : `${retentionData.percentage}%`}
+            </h3>
+
+            <p style={analyticsDescriptionStyle}>
+              {retentionData.repeatedCount > 0
+                ? `Latest accuracy on ${retentionData.repeatedCount} repeated question${retentionData.repeatedCount === 1 ? '' : 's'}.`
+                : 'Repeat quiz questions to start tracking retention.'}
+            </p>
+          </div>
+
+          {/* IMPROVEMENT */}
+          <div style={analyticsCardStyle}>
+            <div style={analyticsIconStyle('#e8f7ee', '#169b65')}>
+              <TrendingUp size={20} />
+            </div>
+
+            <p style={analyticsLabelStyle}>
+              Improvement Trend
+            </p>
+
+            <h3
+              style={{
+                ...analyticsValueStyle,
+                color:
+                  improvementData.averageChange === null
+                    ? '#344054'
+                    : improvementData.averageChange > 0
+                      ? '#169b65'
+                      : improvementData.averageChange < 0
+                        ? '#dc6666'
+                        : '#344054'
+              }}
+            >
+              {improvementData.averageChange === null
+                ? '--'
+                : `${improvementData.averageChange > 0 ? '+' : ''}${improvementData.averageChange}%`}
+            </h3>
+
+            <p style={analyticsDescriptionStyle}>
+              {improvementData.averageChange === null
+                ? 'Attempt the same quiz again to track improvement.'
+                : 'Average score change between first and latest attempts.'}
+            </p>
+          </div>
+
+          {/* MASTERY TOPIC COUNT */}
+          <div style={analyticsCardStyle}>
+            <div style={analyticsIconStyle('#f0eaff', '#8067dc')}>
+              <Target size={20} />
+            </div>
+
+            <p style={analyticsLabelStyle}>
+              Assessed Topics
+            </p>
+
+            <h3 style={analyticsValueStyle}>
+              {skillMastery.length}
+            </h3>
+
+            <p style={analyticsDescriptionStyle}>
+              Topics with recorded quiz answers
+            </p>
+          </div>
+        </div>
+
+        {/* TOPIC-WISE SKILL MASTERY */}
+        <div style={masterySectionStyle}>
+          <div style={masteryHeadingStyle}>
+            <h3>Skill Mastery</h3>
+            <span>Latest answer accuracy by topic</span>
+          </div>
+
+          {skillMastery.length === 0 ? (
+            <div className="progress-no-activity">
+              <Brain size={28} />
+              <p>No assessment data available yet.</p>
+              <span>
+                Complete a quiz to see your topic-wise mastery.
+              </span>
+            </div>
+          ) : (
+            <div style={masteryGridStyle}>
+              {skillMastery.map((item, index) => (
+                <div
+                  key={`${item.course}-${item.topic}-${index}`}
+                  style={masteryCardStyle}
+                >
+                  <div style={masteryTopStyle}>
+                    <div>
+                      <h4 style={masteryTopicStyle}>
+                        {item.topic}
+                      </h4>
+
+                      <p style={masteryCourseStyle}>
+                        {item.course}
+                      </p>
+                    </div>
+
+                    <strong
+                      style={{
+                        ...masteryPercentageStyle,
+                        color: getMasteryColor(item.percentage)
+                      }}
+                    >
+                      {item.percentage}%
+                    </strong>
+                  </div>
+
+                  <div style={analyticsBarTrackStyle}>
+                    <div
+                      style={{
+                        ...analyticsBarFillStyle,
+                        width: `${item.percentage}%`,
+                        background: getMasteryColor(item.percentage)
+                      }}
+                    />
+                  </div>
+
+                  <p style={masteryFootStyle}>
+                    {item.correct} correct out of {item.total} latest question
+                    {item.total === 1 ? '' : 's'}
+                  </p>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+
+        {/* REPEATED QUIZ COMPARISON */}
+        {improvementData.comparisons.length > 0 && (
+          <div style={comparisonContainerStyle}>
+            <h3 style={comparisonTitleStyle}>
+              Repeated Quiz Performance
+            </h3>
+
+            {improvementData.comparisons.map((item, index) => (
+              <div
+                key={`${item.quizTitle}-${index}`}
+                style={comparisonRowStyle}
+              >
+                <div style={{ flex: 1 }}>
+                  <p style={comparisonQuizStyle}>
+                    {item.quizTitle}
+                  </p>
+
+                  <p style={comparisonScoreStyle}>
+                    First: {item.firstScore}% → Latest: {item.latestScore}%
+                  </p>
+                </div>
+
+                <strong
+                  style={{
+                    color:
+                      item.difference > 0
+                        ? '#169b65'
+                        : item.difference < 0
+                          ? '#dc6666'
+                          : '#667085'
+                  }}
+                >
+                  {item.difference > 0 ? '+' : ''}
+                  {item.difference}%
+                </strong>
+              </div>
+            ))}
+          </div>
+        )}
+      </section>
+
+      {/* WEEKLY ACTIVITY AND GOAL */}
       <div className="progress-main-grid">
 
         <section className="progress-panel weekly-panel">
@@ -375,7 +806,7 @@ function MyProgress() {
 
       </div>
 
-      {/* Course Completion */}
+      {/* COURSE COMPLETION */}
       <section className="progress-panel course-progress-panel">
         <div className="progress-panel-heading">
           <div>
@@ -428,7 +859,7 @@ function MyProgress() {
         )}
       </section>
 
-      {/* Achievements */}
+      {/* ACHIEVEMENTS */}
       <section className="progress-panel achievements-panel">
         <div className="progress-panel-heading">
           <div>
@@ -482,6 +913,178 @@ function MyProgress() {
 
     </div>
   )
+}
+
+// Assessment analytics styles
+const analyticsEyebrowStyle = {
+  fontSize: '10px',
+  fontWeight: 800,
+  letterSpacing: '1.3px',
+  color: '#7783c9',
+  margin: '0 0 7px'
+}
+
+const analyticsTitleStyle = {
+  display: 'flex',
+  alignItems: 'center',
+  gap: '9px',
+  color: '#25304a'
+}
+
+const analyticsCardsGridStyle = {
+  display: 'grid',
+  gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))',
+  gap: '14px',
+  marginTop: '22px'
+}
+
+const analyticsCardStyle = {
+  padding: '17px',
+  border: '1px solid #edf0f5',
+  borderRadius: '12px',
+  background: '#fcfcfe'
+}
+
+const analyticsIconStyle = (background, color) => ({
+  width: '39px',
+  height: '39px',
+  display: 'flex',
+  alignItems: 'center',
+  justifyContent: 'center',
+  borderRadius: '10px',
+  background,
+  color,
+  marginBottom: '13px'
+})
+
+const analyticsLabelStyle = {
+  fontSize: '11px',
+  color: '#7e8799',
+  fontWeight: 700,
+  margin: '0 0 8px'
+}
+
+const analyticsValueStyle = {
+  fontSize: '26px',
+  fontWeight: 800,
+  color: '#25304a',
+  margin: '0 0 8px'
+}
+
+const analyticsDescriptionStyle = {
+  fontSize: '10px',
+  lineHeight: 1.6,
+  color: '#929bad',
+  margin: 0
+}
+
+const masterySectionStyle = {
+  marginTop: '25px'
+}
+
+const masteryHeadingStyle = {
+  display: 'flex',
+  justifyContent: 'space-between',
+  alignItems: 'center',
+  flexWrap: 'wrap',
+  gap: '10px',
+  marginBottom: '14px'
+}
+
+const masteryGridStyle = {
+  display: 'grid',
+  gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))',
+  gap: '13px'
+}
+
+const masteryCardStyle = {
+  padding: '15px',
+  border: '1px solid #edf0f5',
+  borderRadius: '11px',
+  background: '#fcfcfe'
+}
+
+const masteryTopStyle = {
+  display: 'flex',
+  justifyContent: 'space-between',
+  alignItems: 'flex-start',
+  gap: '10px',
+  marginBottom: '13px'
+}
+
+const masteryTopicStyle = {
+  fontSize: '13px',
+  fontWeight: 800,
+  color: '#344054',
+  margin: 0
+}
+
+const masteryCourseStyle = {
+  fontSize: '10px',
+  color: '#98a0b0',
+  margin: '5px 0 0'
+}
+
+const masteryPercentageStyle = {
+  fontSize: '19px',
+  fontWeight: 800
+}
+
+const analyticsBarTrackStyle = {
+  width: '100%',
+  height: '7px',
+  borderRadius: '20px',
+  background: '#edf0f5',
+  overflow: 'hidden'
+}
+
+const analyticsBarFillStyle = {
+  height: '100%',
+  borderRadius: '20px',
+  transition: 'width 0.3s ease'
+}
+
+const masteryFootStyle = {
+  fontSize: '10px',
+  color: '#8992a5',
+  margin: '9px 0 0'
+}
+
+const comparisonContainerStyle = {
+  marginTop: '22px',
+  padding: '17px',
+  borderRadius: '12px',
+  background: '#f9faff',
+  border: '1px solid #edf0f8'
+}
+
+const comparisonTitleStyle = {
+  fontSize: '13px',
+  fontWeight: 800,
+  color: '#344054',
+  margin: '0 0 14px'
+}
+
+const comparisonRowStyle = {
+  display: 'flex',
+  justifyContent: 'space-between',
+  alignItems: 'center',
+  gap: '12px',
+  padding: '12px 0',
+  borderBottom: '1px solid #edf0f5'
+}
+
+const comparisonQuizStyle = {
+  fontSize: '11px',
+  fontWeight: 700,
+  color: '#475467',
+  margin: '0 0 5px'
+}
+
+const comparisonScoreStyle = {
+  fontSize: '10px',
+  color: '#8992a5',
+  margin: 0
 }
 
 export default MyProgress
