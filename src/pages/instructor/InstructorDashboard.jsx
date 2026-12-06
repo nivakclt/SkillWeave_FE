@@ -10,7 +10,6 @@ import {
   Clock,
   GraduationCap,
   TrendingUp,
-  Star
 } from 'lucide-react'
 
 import axiosInstance from '../../api/axiosInstance'

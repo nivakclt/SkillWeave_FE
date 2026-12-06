@@ -38,7 +38,7 @@ function InstructorProfile() {
 
         const fetchProfile = async () => {
             try {
-                const response = await axiosInstance.get('/instructor/profile')
+                const response = await axiosInstance.get('/profile')
 
                 const user = response.data.user
 

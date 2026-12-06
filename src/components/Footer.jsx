@@ -1,3 +1,4 @@
+
 import './Footer.css'
 
 function Footer() {
@@ -27,7 +28,9 @@ function Footer() {
           <a href="#home" className="footer-brand">
             <span className="footer-logo">S</span>
             <span>SkillWeave</span>
-            <span className="footer-label">Learning platform</span>
+            <span className="footer-label">
+              AI-Powered Learning Platform
+            </span>
           </a>
 
           <h2>
@@ -37,13 +40,15 @@ function Footer() {
           </h2>
 
           <p className="footer-description">
-            SkillWeave brings learning and career readiness together.
-            Discover courses, develop your skills, track your progress
-            and prepare for your future.
+            SkillWeave is an AI-powered smart learning and career
+            readiness platform that helps learners discover courses,
+            understand difficult concepts, identify knowledge gaps,
+            recover through personalized learning and track their
+            progress with intelligent learning analytics.
           </p>
 
-          <a href="#get-started" className="footer-download">
-            Get Started
+          <a href="/" className="footer-download">
+            Start Learning
           </a>
 
           <p className="footer-copyright">
@@ -51,37 +56,36 @@ function Footer() {
           </p>
 
           <p className="footer-credit">
-            Built with <span>♥</span> for learners.
+            Built with <span>♥</span> for smarter learning.
           </p>
 
         </div>
 
         {/* Menu column */}
         <div className="footer-column">
-          <h4>Menu</h4>
+          <h4>Platform</h4>
           <a href="#home">Home</a>
-          <a href="#features">Features</a>
-          <a href="#courses">Courses</a>
+          <a href="#features">All Features</a>
+          <a href="#ai-learning">AI-Powered Learning</a>
           <a href="#how-it-works">How It Works</a>
         </div>
 
         {/* Navigation column */}
         <div className="footer-column">
-          <h4>Navigation</h4>
-          <a href="#about">About Us</a>
+          <h4>Discover</h4>
+          <a href="#about">About SkillWeave</a>
+          <a href="#learning-recovery">Learning Recovery</a>
+          <a href="#analytics">Learning Analytics</a>
           <a href="#contact">Contact</a>
-          <a href="#roadmap">Roadmap</a>
-          <a href="#privacy">Privacy Policy</a>
-          <a href="#terms">Terms of Service</a>
         </div>
 
         {/* Explore column */}
         <div className="footer-column">
-          <h4>Explore</h4>
+          <h4>Learning</h4>
           <a href="#courses">Explore Courses</a>
           <a href="#learning-paths">Learning Paths</a>
-          <a href="#assessments">Assessments</a>
-          <a href="#progress">Track Progress</a>
+          <a href="#assessments">Quizzes & Assessments</a>
+          <a href="#ai-tutor">AI Tutor</a>
           <a href="#career">Career Readiness</a>
         </div>
 

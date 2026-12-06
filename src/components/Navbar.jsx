@@ -1,3 +1,4 @@
+
 import { useEffect } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import './Navbar.css'
@@ -32,9 +33,9 @@ function Navbar() {
       </Link>
 
       <div className="navbar-links">
-        <Link to="/#courses">Courses</Link>
+        <Link to="/#courses">Explore Courses</Link>
+        <Link to="/#features">AI Features</Link>
         <Link to="/#how-it-works">How It Works</Link>
-        <Link to="/about">About</Link>
         <Link to="/about#contact">Contact</Link>
       </div>
 

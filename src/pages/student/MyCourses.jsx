@@ -145,7 +145,7 @@ function MyCourses() {
 
           <div>
             <strong>
-              {String(courses.length).padStart(2, '0')}
+              {String(courses.length)}
             </strong>
 
             <span>Enrolled courses</span>
