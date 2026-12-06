@@ -10,7 +10,7 @@ import SmoothScroll from './components/SmoothScroll'
 import Login from './pages/Login'
 import ForgotPassword from './pages/ForgotPassword'
 import ResetPassword from './pages/ResetPassword'
-
+import PageNotFound from './pages/PageNotFound'
 import { AuthProvider } from "./context/AuthContext.jsx";
 
 import RoleRoute from './components/RoleRoute'
@@ -117,6 +117,7 @@ function App() {
     <Route path="users" element={<AdminUsers />} />
   </Route>
 </Route>
+<Route path="*" element={<PageNotFound />} />
 
         </Routes>
       </SmoothScroll>
