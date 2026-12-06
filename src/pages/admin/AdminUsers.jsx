@@ -40,8 +40,38 @@ function AdminUsers() {
   }
 
   useEffect(() => {
-    fetchUsers()
-  }, [])
+  let isMounted = true
+
+  const loadUsers = async () => {
+    try {
+      setLoading(true)
+      setError('')
+
+      const response = await axiosInstance.get('/admin/users')
+
+      if (isMounted) {
+        setUsers(response.data.users || [])
+      }
+    } catch (err) {
+      if (isMounted) {
+        setError(
+          err.response?.data?.message ||
+          'Failed to load users. Please try again.'
+        )
+      }
+    } finally {
+      if (isMounted) {
+        setLoading(false)
+      }
+    }
+  }
+
+  loadUsers()
+
+  return () => {
+    isMounted = false
+  }
+}, [])
 
   // Search and filter users
   const filteredUsers = users.filter((user) => {

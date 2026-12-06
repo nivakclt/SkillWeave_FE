@@ -280,15 +280,17 @@ function CreateQuiz() {
       passingScore: Number(quizData.passingScore),
 
       questions: quizData.questions.map(
-        ({ id, ...question }) => ({
-          ...question,
-          questionText: question.questionText.trim(),
-          options: question.options.map(
-            (option) => option.trim()
-          ),
-          marks: Number(question.marks)
-        })
-      )
+      (question) => ({
+        questionText: question.questionText.trim(),
+        options: question.options.map(
+          (option) => option.trim()
+        ),
+        correctAnswer: question.correctAnswer,
+        marks: Number(question.marks),
+        topic: question.topic,
+        misconceptionTags: question.misconceptionTags
+      })
+    )
     }
 
     try {

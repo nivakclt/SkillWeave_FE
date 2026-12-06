@@ -55,7 +55,6 @@ function AboutContact() {
     const[formData,setFormData]=useState({
         name:"",email:"",subject:"",message:""
     })
-    const[formMessage,setFormMessage]=useState('')
     const[loading,setLoading]=useState(false)
 
     const handleChange=(e)=>{
@@ -64,17 +63,24 @@ function AboutContact() {
     const handleSubmit = async(e)=>{
         e.preventDefault()
         setLoading(true)
-        setFormMessage('')
-        try{
-            const response = await axiosInstance.post('/contact',formData)
-            setFormMessage(response.data.message)
-            toast.success('Message sent successfully!')
-            setFormData({name:'',email:'',subject:'',message:''})
-        }catch(error){
-            toast.error(error.response?.data?.message || 'Failed to send message')
-        }finally{
-            setLoading(false)
-        }
+        try {
+    await axiosInstance.post('/contact', formData)
+
+    toast.success('Message sent successfully!')
+
+    setFormData({
+        name: '',
+        email: '',
+        subject: '',
+        message: ''
+    })
+} catch (error) {
+    toast.error(
+        error.response?.data?.message || 'Failed to send message'
+    )
+} finally {
+    setLoading(false)
+}
     }
 
   return (

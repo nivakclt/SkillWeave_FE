@@ -14,7 +14,6 @@ import {
   TrendingDown,
   Award,
   BarChart3,
-  Clock3,
   X,
   Lightbulb
 } from 'lucide-react'
@@ -51,8 +50,38 @@ function QuizHistory() {
   }
 
   useEffect(() => {
-    fetchAttempts()
-  }, [])
+  let isMounted = true
+
+  const loadAttempts = async () => {
+    try {
+      const res = await axiosInstance.get(
+        '/student/quiz-attempts'
+      )
+
+      if (isMounted) {
+        setAttempts(res.data.attempts || [])
+        setError('')
+      }
+    } catch (err) {
+      if (isMounted) {
+        setError(
+          err.response?.data?.message ||
+          'Failed to load quiz history'
+        )
+      }
+    } finally {
+      if (isMounted) {
+        setLoading(false)
+      }
+    }
+  }
+
+  loadAttempts()
+
+  return () => {
+    isMounted = false
+  }
+}, [])
 
   // Summary statistics
   const statistics = useMemo(() => {

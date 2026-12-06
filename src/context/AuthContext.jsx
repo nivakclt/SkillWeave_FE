@@ -1,13 +1,11 @@
-import {
-  createContext,
-  useState,
-  useEffect,
-  useContext
-} from "react"
-import axiosInstance from "../api/axiosInstance"
 
-// Create authentication context
-const AuthContext = createContext(null)
+import {
+  useState,
+  useEffect
+} from "react"
+
+import AuthContext from "./authContext"
+import axiosInstance from "../api/axiosInstance"
 
 // Provider component
 export function AuthProvider({ children }) {
@@ -96,9 +94,4 @@ export function AuthProvider({ children }) {
       {children}
     </AuthContext.Provider>
   )
-}
-
-// Custom hook to access authentication data
-export function useAuth() {
-  return useContext(AuthContext)
 }

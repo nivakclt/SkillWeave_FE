@@ -14,7 +14,6 @@ import {
   Flame,
   Brain,
   RefreshCw,
-  Activity
 } from 'lucide-react'
 
 function MyProgress() {
@@ -76,8 +75,63 @@ function MyProgress() {
   }, [])
 
   useEffect(() => {
-    fetchProgress()
-  }, [fetchProgress])
+  let isMounted = true
+
+  const loadProgress = async () => {
+    try {
+      const [
+        enrollmentResponse,
+        activityResponse,
+        attemptsResponse
+      ] = await Promise.all([
+        axiosInstance.get('/student/my-enrollments'),
+        axiosInstance.get('/student/activity/summary'),
+        axiosInstance.get('/student/quiz-attempts')
+      ])
+
+      if (isMounted) {
+        setEnrollments(
+          enrollmentResponse.data.enrollments || []
+        )
+
+        setAttempts(
+          attemptsResponse.data.attempts || []
+        )
+
+        const activityData = activityResponse.data || {}
+
+        setActivity({
+          learningHours: Number(activityData.learningHours || 0),
+          currentStreak: Number(activityData.currentStreak || 0),
+          weeklyActivity: Array.isArray(activityData.weeklyActivity)
+            ? activityData.weeklyActivity
+            : []
+        })
+
+        setError('')
+      }
+    } catch (err) {
+      console.error('Progress fetch error:', err)
+
+      if (isMounted) {
+        setError(
+          err.response?.data?.message ||
+          'Unable to load your learning progress.'
+        )
+      }
+    } finally {
+      if (isMounted) {
+        setLoading(false)
+      }
+    }
+  }
+
+  loadProgress()
+
+  return () => {
+    isMounted = false
+  }
+}, [])
 
   // Calculate progress from actual enrollments
   const progressData = useMemo(() => {

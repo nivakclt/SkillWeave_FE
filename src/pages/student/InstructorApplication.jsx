@@ -72,47 +72,46 @@ function InstructorApplication() {
   }, [])
 
   // Fetch the assessment for a pending application
-  useEffect(() => {
-    if (application?.status !== 'pending') {
-      setAssessment(null)
-      return
-    }
+  // Fetch the assessment for a pending application
+useEffect(() => {
+  if (application?.status !== 'pending') {
+    return
+  }
 
-    let active = true
+  let active = true
 
-    async function fetchAssessment() {
-      setAssessmentLoading(true)
+  async function fetchAssessment() {
+    setAssessmentLoading(true)
 
-      try {
-        const res = await axiosInstance.get(
-          '/instructor/my-assessment'
-        )
+    try {
+      const res = await axiosInstance.get(
+        '/instructor/my-assessment'
+      )
 
-        if (active) {
-          setAssessment(res.data.assessment ?? res.data)
-        }
-      } catch (err) {
-        if (active) {
-          setAssessment(null)
-
-          if (err.response?.status !== 404) {
-            setError(
-              getError(err, 'Unable to load assessment')
-            )
-          }
-        }
-      } finally {
-        if (active) setAssessmentLoading(false)
+      if (active) {
+        setAssessment(res.data.assessment ?? res.data)
       }
+    } catch (err) {
+      if (active) {
+        setAssessment(null)
+
+        if (err.response?.status !== 404) {
+          setError(
+            getError(err, 'Unable to load assessment')
+          )
+        }
+      }
+    } finally {
+      if (active) setAssessmentLoading(false)
     }
+  }
 
-    fetchAssessment()
+  fetchAssessment()
 
-    return () => {
-      active = false
-    }
-  }, [application?.status])
-
+  return () => {
+    active = false
+  }
+}, [application?.status])
   // Refresh the authenticated user's role
   const handleRefresh = async () => {
     clearFeedback()

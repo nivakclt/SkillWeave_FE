@@ -1,3 +1,4 @@
+
 import { useEffect, useState } from 'react'
 import {
   useNavigate,
@@ -25,7 +26,7 @@ function CourseLessons() {
   const recoveryTopic = searchParams.get('topic')
 
   const [course, setCourse] = useState(null)
-  const [activeLesson, setActiveLesson] = useState(null)
+  const [activeLessonId, setActiveLessonId] = useState(null)
   const [completedLessons, setCompletedLessons] = useState([])
 
   const [loading, setLoading] = useState(true)
@@ -37,6 +38,24 @@ function CourseLessons() {
   const [quizLoading, setQuizLoading] = useState(true)
   const [quizError, setQuizError] = useState('')
 
+  // Sort lessons and determine the active lesson
+  const lessons = [...(course?.lessons || [])]
+    .sort((a, b) => a.order - b.order)
+
+  const defaultActiveLesson = recoveryTopic
+    ? lessons.find(
+        (lesson) =>
+          lesson.topic?.trim().toLowerCase() ===
+          recoveryTopic.trim().toLowerCase()
+      )
+    : null
+
+  const activeLesson =
+    lessons.find((lesson) => lesson._id === activeLessonId) ||
+    defaultActiveLesson ||
+    lessons[0] ||
+    null
+
   // Fetch enrolled course
   useEffect(() => {
     let cancelled = false
@@ -45,7 +64,7 @@ function CourseLessons() {
       setLoading(true)
       setError('')
       setCourse(null)
-      setActiveLesson(null)
+      setActiveLessonId(null)
       setCompletedLessons([])
       setCompletionError('')
 
@@ -80,28 +99,6 @@ function CourseLessons() {
       cancelled = true
     }
   }, [courseId])
-
-  // Select the matching recovery lesson
-  useEffect(() => {
-    if (!course) return
-
-    const sortedLessons = [...(course.lessons || [])]
-      .sort((a, b) => a.order - b.order)
-
-    const matchingLesson = recoveryTopic
-      ? sortedLessons.find(
-          (lesson) =>
-            lesson.topic?.trim().toLowerCase() ===
-            recoveryTopic.trim().toLowerCase()
-        )
-      : null
-
-    setActiveLesson(
-      matchingLesson || sortedLessons[0] || null
-    )
-
-    setCompletionError('')
-  }, [course, recoveryTopic])
 
   // Fetch published quizzes for this course
   useEffect(() => {
@@ -140,8 +137,6 @@ function CourseLessons() {
       cancelled = true
     }
   }, [courseId])
-
-  // Automatically record learning activity
 
   // Automatically record learning activity
   useEffect(() => {
@@ -217,10 +212,6 @@ function CourseLessons() {
       )
     }
   }, [activeLesson?._id])
-
-
-  const lessons = [...(course?.lessons || [])]
-    .sort((a, b) => a.order - b.order)
 
   const isLessonCompleted = (lessonId) =>
     completedLessons.includes(lessonId)
@@ -307,7 +298,7 @@ function CourseLessons() {
                 key={lesson._id}
                 className="my-course-action"
                 onClick={() => {
-                  setActiveLesson(lesson)
+                  setActiveLessonId(lesson._id)
                   setCompletionError('')
                 }}
               >

@@ -69,8 +69,61 @@ function ExploreCourses() {
   }
 
   useEffect(() => {
-    fetchData()
-  }, [])
+  let isMounted = true
+
+  const loadData = async () => {
+    try {
+      setLoading(true)
+      setError('')
+
+      const [coursesResponse, enrollmentsResponse] =
+        await Promise.all([
+          axiosInstance.get('/student/published-courses'),
+          axiosInstance.get('/student/my-enrollments')
+        ])
+
+      if (!isMounted) return
+
+      setCourses(coursesResponse.data.courses || [])
+
+      const enrollments =
+        enrollmentsResponse.data.enrollments || []
+
+      setEnrolledIds(
+        enrollments
+          .map(item => {
+            const course = item.course
+
+            if (course && typeof course === 'object') {
+              return String(course._id || '')
+            }
+
+            return String(course || '')
+          })
+          .filter(Boolean)
+      )
+    } catch (err) {
+      console.error('Explore courses error:', err)
+
+      if (isMounted) {
+        setError(
+          err.response?.data?.message ||
+          'Failed to load courses. Please try again.'
+        )
+      }
+    } finally {
+      if (isMounted) {
+        setLoading(false)
+      }
+    }
+  }
+
+  loadData()
+
+  return () => {
+    isMounted = false
+  }
+}, [])
 
   // Handle modal Escape key and body scrolling
   useEffect(() => {

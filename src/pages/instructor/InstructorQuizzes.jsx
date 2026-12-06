@@ -13,7 +13,6 @@ import {
   Trash2,
   Send,
   Archive,
-  CheckCircle2,
   PlusCircle
 } from 'lucide-react'
 
@@ -57,8 +56,40 @@ function InstructorQuizzes() {
   }, [])
 
   useEffect(() => {
-    fetchQuizzes()
-  }, [fetchQuizzes])
+  let isMounted = true
+
+  const loadQuizzes = async () => {
+    try {
+      setLoading(true)
+      setError('')
+
+      const response = await axiosInstance.get('/instructor/quizzes')
+
+      if (isMounted) {
+        setQuizzes(response.data?.quizzes || [])
+      }
+    } catch (error) {
+      console.error('Failed to fetch quizzes:', error)
+
+      if (isMounted) {
+        setError(
+          error.response?.data?.message ||
+          'Unable to load quizzes. Please try again.'
+        )
+      }
+    } finally {
+      if (isMounted) {
+        setLoading(false)
+      }
+    }
+  }
+
+  loadQuizzes()
+
+  return () => {
+    isMounted = false
+  }
+}, [])
 
   const filters = ['All', 'Published', 'Draft']
 

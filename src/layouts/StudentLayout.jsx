@@ -25,7 +25,7 @@ import {
   ChevronRight
 } from 'lucide-react'
 
-import { useAuth } from '../context/AuthContext'
+import { useAuth } from '../context/useAuth'
 import axiosInstance from '../api/axiosInstance'
 
 const menuItems = [
@@ -167,8 +167,14 @@ function StudentLayout() {
 
   // Load unread count when layout mounts
   useEffect(() => {
+  const timerId = window.setTimeout(() => {
     fetchUnreadCount()
-  }, [])
+  }, 0)
+
+  return () => {
+    window.clearTimeout(timerId)
+  }
+}, [])
 
   // Toggle notification dropdown
   const handleNotificationToggle = async () => {

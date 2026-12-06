@@ -2,11 +2,8 @@ import { useEffect, useState } from 'react'
 import {
     UserRound,
     Mail,
-    BookOpen,
     GraduationCap,
-    BriefcaseBusiness,
     Globe,
-    FileText,
     Save,
     Pencil,
     CircleAlert,

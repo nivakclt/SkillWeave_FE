@@ -40,7 +40,10 @@ function InstructorCourses() {
   const [message, setMessage] = useState('')
   const [deletingId, setDeletingId] = useState(null)
 
-  const fetchCourses = async () => {
+useEffect(() => {
+  let isMounted = true
+
+  const loadCourses = async () => {
     try {
       setError('')
 
@@ -48,19 +51,28 @@ function InstructorCourses() {
         '/instructor/my-courses'
       )
 
-      setCourses(response.data.courses || [])
+      if (isMounted) {
+        setCourses(response.data.courses || [])
+      }
     } catch (err) {
-      setError(
-        err.response?.data?.message || 'Failed to load courses'
-      )
+      if (isMounted) {
+        setError(
+          err.response?.data?.message || 'Failed to load courses'
+        )
+      }
     } finally {
-      setLoading(false)
+      if (isMounted) {
+        setLoading(false)
+      }
     }
   }
 
-  useEffect(() => {
-    fetchCourses()
-  }, [])
+  loadCourses()
+
+  return () => {
+    isMounted = false
+  }
+}, [])
 
   const formatStatus = (status = '') =>
     status.charAt(0).toUpperCase() + status.slice(1)

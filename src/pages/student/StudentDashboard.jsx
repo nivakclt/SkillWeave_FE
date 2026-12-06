@@ -17,7 +17,6 @@ import {
   Flame,
   Brain,
   TrendingUp,
-  TrendingDown,
   RefreshCw,
   Activity,
   Award
