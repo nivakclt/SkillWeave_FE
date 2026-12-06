@@ -1,3 +1,5 @@
+@import url('https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap');
+
 body {
     font-family: 'Inter', sans-serif;
 }
@@ -1459,7 +1461,6 @@ body {
 .auth-form-content .auth-field {
     margin-bottom: 16px;
 }
-@import url('https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap');
 
 /* ==========================================================================
    SkillWeave — Unified Student & Instructor Theme ("Calm Atelier")
@@ -3495,8 +3496,6 @@ button {
   .instructor-welcome, .instructor-courses-heading { flex-direction: column; align-items: flex-start; }
   .profile-member-badge { margin-left: 0; }
 }
-@import url('https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap');
-
 /* ==========================================================================
    SkillWeave — Unified Student & Instructor Theme ("Calm Atelier")
    Airy, simple, low-clutter design with generous whitespace, soft mist
@@ -5819,7 +5818,6 @@ button {
   .instructor-welcome, .instructor-courses-heading { flex-direction: column; align-items: flex-start; }
   .profile-member-badge { margin-left: 0; }
 }
-@import url('https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap');
 
 /* ==========================================================================
    SkillWeave — Unified Student & Instructor Theme ("Calm Atelier")

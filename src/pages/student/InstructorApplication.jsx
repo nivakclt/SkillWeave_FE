@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import axiosInstance from '../../api/axiosInstance'
-import { useAuth } from '../../context/AuthContext'
+import { useAuth } from "../../context/useAuth.js"
 import { useNavigate } from 'react-router-dom'
 
 const initialForm = {

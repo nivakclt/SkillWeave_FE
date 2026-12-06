@@ -1,7 +1,7 @@
 
 import { useEffect, useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { useAuth } from '../../context/AuthContext'
+import { useAuth } from "../../context/useAuth.js";
 import axiosInstance from '../../api/axiosInstance'
 
 import {

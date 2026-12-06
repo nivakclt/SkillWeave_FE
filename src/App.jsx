@@ -11,7 +11,7 @@ import Login from './pages/Login'
 import ForgotPassword from './pages/ForgotPassword'
 import ResetPassword from './pages/ResetPassword'
 
-import { AuthProvider } from './context/AuthContext'
+import { AuthProvider } from "./context/AuthContext.jsx";
 
 import RoleRoute from './components/RoleRoute'
 
