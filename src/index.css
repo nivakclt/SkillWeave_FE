@@ -11675,3 +11675,225 @@ button {
 .auth-github-btn:hover {
     transform: translateY(-2px);
 }
+
+
+/* =========================================
+   STUDENT SIDEBAR - MOBILE RESPONSIVENESS
+========================================= */
+
+/* Hidden overlay by default */
+.student-sidebar-overlay {
+  display: none;
+}
+
+@media (max-width: 768px) {
+
+  /* Main layout */
+  .student-layout {
+    display: block;
+    min-height: 100vh;
+    width: 100%;
+  }
+
+  /* Mobile sidebar */
+  .student-sidebar {
+    display: flex;
+    position: fixed;
+    top: 0;
+    left: 0;
+    bottom: 0;
+
+    width: min(280px, 85vw);
+    height: 100dvh;
+    max-height: 100dvh;
+
+    padding: 24px 16px 20px;
+    background: var(--bg-surface);
+
+    z-index: 1002;
+    overflow-y: auto;
+
+    transform: translateX(-105%);
+    transition: transform 0.3s ease;
+    box-shadow: none;
+  }
+
+  /* Open sidebar */
+  .student-sidebar.open {
+    display: flex;
+    transform: translateX(0);
+    box-shadow: 10px 0 35px rgba(0, 0, 0, 0.15);
+  }
+
+  /* Background overlay */
+  .student-sidebar-overlay {
+    display: block;
+    position: fixed;
+    inset: 0;
+
+    width: 100%;
+    height: 100%;
+    padding: 0;
+
+    border: none;
+    border-radius: 0;
+    background: rgba(15, 23, 42, 0.45);
+
+    z-index: 1001;
+    cursor: pointer;
+  }
+
+  /* Hamburger button */
+  .mobile-menu {
+    display: inline-flex;
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: center;
+
+    width: 38px;
+    height: 38px;
+
+    border: 1px solid var(--border-subtle);
+    border-radius: 10px;
+
+    background: var(--bg-surface);
+    color: var(--text-primary);
+    cursor: pointer;
+  }
+
+  /* Main content */
+  .student-main {
+    width: 100%;
+    min-width: 0;
+  }
+
+  /* Topbar */
+  .student-topbar {
+    position: sticky;
+    top: 0;
+    z-index: 20;
+
+    width: 100%;
+    height: 64px;
+
+    padding: 0 14px;
+    gap: 8px;
+  }
+
+  .topbar-left {
+    gap: 9px;
+    min-width: 0;
+  }
+
+  .topbar-left h3 {
+    font-size: 14px;
+  }
+
+  .topbar-subtitle {
+    font-size: 9px;
+  }
+
+  .topbar-right {
+    gap: 6px;
+  }
+
+  /* Student page content */
+  .student-content {
+    width: 100%;
+    padding: 20px 14px;
+  }
+}
+
+/* Smaller mobile screens */
+@media (max-width: 380px) {
+
+  .student-topbar {
+    padding: 0 10px;
+  }
+
+  .topbar-left {
+    gap: 7px;
+  }
+
+  .topbar-left h3 {
+    font-size: 13px;
+  }
+
+  .student-content {
+    padding: 16px 10px;
+  }
+}
+/* Instructor mobile sidebar */
+.instructor-sidebar-overlay {
+  display: none;
+}
+
+@media (max-width: 768px) {
+  .instructor-mobile-menu {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 38px;
+    height: 38px;
+    cursor: pointer;
+  }
+
+  .instructor-sidebar {
+    display: flex !important;
+    position: fixed;
+    top: 0;
+    left: 0;
+    bottom: 0;
+    width: min(280px, 85vw);
+    height: 100dvh;
+    z-index: 1002;
+    overflow-y: auto;
+    transform: translateX(-105%);
+    transition: transform 0.3s ease;
+  }
+
+  .instructor-sidebar.mobile-open {
+    display: flex !important;
+    transform: translateX(0);
+  }
+
+  .instructor-sidebar-overlay {
+    display: block;
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    padding: 0;
+    border: none;
+    background: rgba(15, 23, 42, 0.45);
+    z-index: 1001;
+  }
+
+  .instructor-main {
+    width: 100%;
+    min-width: 0;
+  }
+
+  .instructor-topbar {
+    width: 100%;
+  }
+}
+/* Student notification responsive fix */
+@media (max-width: 768px) {
+  .student-notification-dropdown {
+    position: fixed !important;
+    top: 70px !important;
+    left: 10px !important;
+    right: 10px !important;
+    width: auto !important;
+    max-width: none !important;
+    max-height: 75dvh;
+    z-index: 1100 !important;
+    overflow: hidden !important;
+  }
+
+  .student-notification-dropdown .notification-list {
+    max-height: 55dvh;
+    overflow-y: auto;
+  }
+}

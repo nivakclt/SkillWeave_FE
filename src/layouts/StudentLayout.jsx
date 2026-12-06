@@ -583,20 +583,21 @@ function StudentLayout() {
 
               {/* Notification dropdown */}
               {notificationsOpen && (
-                <div
-                  style={{
-                    position: 'absolute',
-                    top: '52px',
-                    right: 0,
-                    width: 'min(350px, calc(100vw - 30px))',
-                    background: '#fff',
-                    border: '1px solid #e9eaf0',
-                    borderRadius: '14px',
-                    boxShadow: '0 12px 40px rgba(0,0,0,0.13)',
-                    zIndex: 1000,
-                    overflow: 'hidden'
-                  }}
-                >
+  <div
+    className="student-notification-dropdown"
+    style={{
+      position: 'absolute',
+      top: '52px',
+      right: 0,
+      width: 'min(350px, calc(100vw - 30px))',
+      background: '#fff',
+      border: '1px solid #e9eaf0',
+      borderRadius: '14px',
+      boxShadow: '0 12px 40px rgba(0,0,0,0.13)',
+      zIndex: 1000,
+      overflow: 'hidden'
+    }}
+  >
 
                   {/* Header */}
                   <div style={{
