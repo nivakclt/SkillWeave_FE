@@ -1,7 +1,7 @@
 
 import { useEffect, useRef } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { useAuth } from '../context/AuthContext'
+import { useAuth } from '../context/AuthContext.jsx'
 import axiosInstance from '../api/axiosInstance'
 import toast from 'react-hot-toast'
 
@@ -17,18 +17,19 @@ function OAuthCallback() {
         const completeLogin = async () => {
             try {
                 const response = await axiosInstance.get(
-                    '/auth/oauth/session',
-                    { withCredentials: true }
+                    '/auth/oauth/session'
                 )
 
                 const { token, user } = response.data
 
-                // Store authentication details
+                if (!token || !user || !user.role) {
+                    throw new Error('Invalid authentication response')
+                }
+
                 login(token, user)
 
-                toast.success('Authentication successful!')
+                toast.success('Google login successful!')
 
-                // Redirect based on user role
                 if (user.role === 'admin') {
                     navigate('/admin/dashboard', { replace: true })
                 } else if (user.role === 'instructor') {
@@ -42,6 +43,7 @@ function OAuthCallback() {
 
                 toast.error(
                     error.response?.data?.message ||
+                    error.message ||
                     'Authentication failed. Please try again.'
                 )
 
