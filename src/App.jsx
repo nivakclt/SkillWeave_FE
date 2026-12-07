@@ -16,7 +16,7 @@ import Navbar from './components/Navbar'
 import Footer from './components/Footer'
 import SmoothScroll from './components/SmoothScroll'
 import RoleRoute from './components/RoleRoute'
-import OAuthCallback from './pages/OAuthCallback'
+import OAuthCallback from './pages/OAuthCallback.jsx'
 // Student
 import StudentDashboard from './pages/student/StudentDashboard'
 import StudentLayout from './layouts/StudentLayout'
