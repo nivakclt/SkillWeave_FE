@@ -12,29 +12,37 @@ function OAuthCallback() {
 
     useEffect(() => {
         if (hasRun.current) return
+
         hasRun.current = true
 
         const completeLogin = async () => {
             try {
                 const response = await axiosInstance.get(
-                    '/auth/oauth/session',
-                    { withCredentials: true }
+                    '/auth/oauth/session'
                 )
 
                 const { token, user } = response.data
 
-                // Store authentication details
+                if (!token || !user) {
+                    throw new Error('Invalid authentication response')
+                }
+
                 login(token, user)
 
-                toast.success('Authentication successful!')
+                toast.success('Google authentication successful!')
 
-                // Redirect based on user role
                 if (user.role === 'admin') {
-                    navigate('/admin/dashboard', { replace: true })
+                    navigate('/admin/dashboard', {
+                        replace: true
+                    })
                 } else if (user.role === 'instructor') {
-                    navigate('/instructor/dashboard', { replace: true })
+                    navigate('/instructor/dashboard', {
+                        replace: true
+                    })
                 } else {
-                    navigate('/student/dashboard', { replace: true })
+                    navigate('/student/dashboard', {
+                        replace: true
+                    })
                 }
 
             } catch (error) {
@@ -42,10 +50,13 @@ function OAuthCallback() {
 
                 toast.error(
                     error.response?.data?.message ||
-                    'Authentication failed. Please try again.'
+                    error.message ||
+                    'Google authentication failed'
                 )
 
-                navigate('/login', { replace: true })
+                navigate('/login', {
+                    replace: true
+                })
             }
         }
 
@@ -56,7 +67,9 @@ function OAuthCallback() {
         <div className="auth-page">
             <div className="auth-form-content">
                 <h2>Completing your sign in...</h2>
-                <p>Please wait while we securely sign you in.</p>
+                <p>
+                    Please wait while we securely sign you in.
+                </p>
             </div>
         </div>
     )

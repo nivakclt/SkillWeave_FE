@@ -10,6 +10,7 @@ createRoot(document.getElementById('root')).render(
     <StrictMode>
         <AuthProvider>
             <App />
+
             <Toaster
                 position="top-right"
                 toastOptions={{
