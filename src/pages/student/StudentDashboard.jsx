@@ -432,10 +432,10 @@ function StudentDashboard() {
                   : 0
 
                 const thumbnail = course.thumbnail
-                  ? course.thumbnail.startsWith('http')
-                    ? course.thumbnail
-                    : `http://localhost:3000/${course.thumbnail.replace(/^\/+/, '')}`
-                  : null
+    ? course.thumbnail.startsWith('http')
+        ? course.thumbnail
+        : `${import.meta.env.VITE_API_URL}/${course.thumbnail.replace(/^\/+/, '')}`
+    : null
 
                 return (
                   <div

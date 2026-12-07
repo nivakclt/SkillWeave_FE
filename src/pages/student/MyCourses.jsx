@@ -79,8 +79,7 @@ function MyCourses() {
       return thumbnail
     }
 
-    return `http://localhost:3000/${thumbnail.replace(/^\/+/, '')}`
-  }
+return `${import.meta.env.VITE_API_URL}/${thumbnail.replace(/^\/+/, '')}`  }
 
   // Filter courses by status and search text
   const filteredCourses = courses.filter((course) => {

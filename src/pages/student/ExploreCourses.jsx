@@ -223,7 +223,7 @@ function ExploreCourses() {
 
     const apiUrl =
       axiosInstance.defaults.baseURL ||
-      'http://localhost:3000'
+    import.meta.env.VITE_API_URL
 
     try {
       const origin = new URL(

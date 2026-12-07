@@ -1,19 +1,20 @@
 import axios from "axios";
 
 const axiosInstance = axios.create({
-   //  baseURL:'http://localhost:3000'
-   baseURL:'https://skillweave-be.onrender.com'
- })
+    baseURL: import.meta.env.VITE_API_URL
+});
 
-// Request Interceptor
-axiosInstance.interceptors.request.use((config)=>{
-   const token = localStorage.getItem('token')
-   if(token){
-      config.headers.set('Authorization','Bearer ' +token)
-   }
-   return config
-},(Error)=>{
-   return Promise.reject(Error)
-})
+axiosInstance.interceptors.request.use(
+    (config) => {
+        const token = localStorage.getItem("token");
 
-export default axiosInstance
+        if (token) {
+            config.headers.set("Authorization", "Bearer " + token);
+        }
+
+        return config;
+    },
+    (error) => Promise.reject(error)
+);
+
+export default axiosInstance;

@@ -117,8 +117,9 @@ function Register() {
     type="button"
     className="auth-google-btn"
     onClick={() => {
-        window.location.assign('http://localhost:3000/auth/google')
-    }}
+window.location.assign(
+    `${import.meta.env.VITE_API_URL}/auth/google`
+)    }}
 >
     <img
         src="https://www.gstatic.com/firebasejs/ui/2.0.0/images/auth/google.svg"
@@ -130,8 +131,9 @@ function Register() {
     type="button"
     className="auth-google-btn auth-github-btn"
     onClick={() => {
-        window.location.assign('http://localhost:3000/auth/github')
-    }}
+window.location.assign(
+    `${import.meta.env.VITE_API_URL}/auth/github`
+)    }}
 >
     <svg
         width="20"

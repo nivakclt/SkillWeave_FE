@@ -268,8 +268,7 @@ function AdminCourses() {
             {/* Course Thumbnail */}
             {course.thumbnail && (
               <img
-                src={`http://localhost:3000${course.thumbnail}`}
-                alt={`${course.title} thumbnail`}
+src={`${import.meta.env.VITE_API_URL}${course.thumbnail}`}                alt={`${course.title} thumbnail`}
                 style={{
                   width: 220,
                   maxWidth: '100%',

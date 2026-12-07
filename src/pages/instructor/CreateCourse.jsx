@@ -110,8 +110,7 @@ function CreateCourse() {
             course.thumbnail.startsWith('http://') ||
             course.thumbnail.startsWith('https://')
               ? course.thumbnail
-              : `http://localhost:3000/${course.thumbnail.replace(/^\/+/, '')}`
-
+: `${import.meta.env.VITE_API_URL}/${course.thumbnail.replace(/^\/+/, '')}`
           setThumbnailPreview(thumbnailUrl)
         }
 

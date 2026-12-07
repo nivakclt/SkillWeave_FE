@@ -24,8 +24,7 @@ const getThumbnailUrl = (thumbnail) => {
     return thumbnail
   }
 
-  const backendUrl = 'http://localhost:3000'
-
+const backendUrl = import.meta.env.VITE_API_URL
   return `${backendUrl}/${thumbnail.replace(/^\/+/, '')}`
 }
 
