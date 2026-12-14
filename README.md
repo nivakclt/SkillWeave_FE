@@ -1,62 +1,51 @@
-SkillWeave – Smart Learning and Skill Development Platform
-Tagline: Learn. Practice. Build. Prove.
-Abstract
-SkillWeave is a personalized, adaptive, and practical skill-development platform designed to help individuals learn new skills, identify knowledge gaps, improve their abilities, and demonstrate their skills through real-world projects. The platform provides a structured learning environment where users can explore courses, follow personalized learning roadmaps, participate in assessments, and track their learning progress.
+## 🖥️ Frontend
 
-The system incorporates intelligent learning features such as Skill Gap Radar, which identifies areas where learners need improvement; Smart Revision Scheduler, which helps users revise topics at suitable intervals; and Learning Dependency Map, which illustrates the relationship between different concepts and the recommended order of learning. The Project Studio allows learners to apply their knowledge through practical projects, while the Study Partner System encourages collaborative learning and knowledge sharing.
+The frontend is developed using **React.js and Vite**, providing an interactive and responsive user interface.
 
-One of the key features of SkillWeave is its Mistake-to-Mastery System, which analyzes quiz performance, confidence levels, and incorrect answers to identify misconceptions. Based on the analysis, the platform provides personalized recovery activities, targeted practice, and mastery verification to help learners overcome their weaknesses.
+**Technologies:**
+- React.js
+- Vite
+- JavaScript
+- CSS / Bootstrap
+- Axios
+- React Router DOM
+- Context API
 
-The platform supports three main roles: Students, Instructors, and Administrators. Students can access courses, complete assessments, monitor progress, and build their skill profiles. Instructors can manage courses, create assessments, and monitor learner performance. Administrators manage users, platform activities, and overall system operations.
+**Frontend Responsibilities:**
+- User registration and login.
+- Role-based dashboards for Students, Instructors, and Admins.
+- Course browsing and enrollment.
+- Course creation and lesson management.
+- Interactive quizzes and assessments.
+- Student performance and progress tracking.
+- Personalized learning recovery interface.
+- API integration with the backend.
 
-SkillWeave is developed using the MERN stack, consisting of MongoDB, Express.js, React.js, and Node.js, with secure authentication and authorization mechanisms. Optional AI-powered assistance can further enhance personalized learning experiences.
+## ⚙️ Backend
 
-The ultimate objective of SkillWeave is to transform traditional learning into an adaptive, practical, and outcome-oriented experience, enabling individuals to continuously develop skills and showcase their abilities through a verifiable Proof-of-Skill profile.
+The backend is developed using **Node.js and Express.js**, with MongoDB as the database.
 
-Main modules and features
-Module	Functionality
-Authentication	Registration, login, password recovery and role-based access
-Student Dashboard	Learning progress, courses and personalized recommendations
-Instructor Dashboard	Course management and learner performance
-Admin Dashboard	User and platform management
-Course Management	Courses, lessons and learning materials
-Quiz & Assessment	Knowledge evaluation and confidence-based assessment
-Skill Gap Radar	Identifies strengths and weaknesses
-Smart Revision Scheduler	Personalized revision scheduling
-Learning Dependency Map	Shows concept relationships and learning order
-Project Studio	Practical project development
-Study Partner System	Collaborative learning
-Mistake-to-Mastery	Identifies misconceptions and recommends recovery activities
-Proof-of-Skill	Demonstrates acquired skills through projects and achievements
-Learning Analytics	Tracks improvement and mastery
+**Technologies:**
+- Node.js
+- Express.js
+- MongoDB
+- Mongoose
+- JWT (JSON Web Token)
+- bcrypt
+- Multer
+- CORS
+- dotenv
 
-Technology stack
-Layer	Technologies
-Frontend	React.js, Tailwind CSS
-Backend	Node.js, Express.js
-Database	MongoDB, Mongoose
-Authentication	JWT, bcrypt
-API Integration	Axios
-Email	EmailJS
-Optional AI	Gemini API
-
-Signature workflow
-Mistake-to-Mastery System
-1. Quiz Attempt
-   
-   Learner answers assessment questions.
-2. Confidence Analysis
-   
-   Evaluates the learner's confidence in answers.
-3. Misconception Detection
-   
-   Identifies incorrectly understood concepts.
-4. Personalized Recovery
-   
-   Recommends lessons and explanations.
-5. Targeted Practice
-   
-   Provides additional questions and exercises.
-6. Mastery Verification
-   
-   Reassesses understanding and tracks improvement.
+**Backend Responsibilities:**
+- RESTful API development.
+- User registration and authentication.
+- Password hashing and verification.
+- JWT-based authentication and authorization.
+- Role-based access control.
+- Course and lesson management.
+- Instructor application and approval workflow.
+- Quiz creation and assessment evaluation.
+- Misconception and knowledge-gap analysis.
+- Student progress tracking.
+- Image and file upload handling.
+- Database operations using Mongoose.
